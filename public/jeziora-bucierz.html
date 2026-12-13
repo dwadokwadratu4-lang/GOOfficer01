@@ -1,0 +1,4536 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GO Officer! — Jezioro Bucierz Duży i Pomost w Olesznie</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body, #app { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background: #090d16; color: #f1f5f9; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; user-select: none; touch-action: none; }
+    .canvas-mount { width: 100%; height: 100%; touch-action: none; }
+    .overlay { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+    .touch-layer { display: none; position: fixed; inset-x: 0; left: 0; right: 0; bottom: 0; justify-content: space-between; align-items: flex-end; padding: 0 16px 18px; pointer-events: none; z-index: 20; }
+    .touch-stick { pointer-events: auto; position: relative; width: 124px; height: 124px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.25); background: rgba(2,6,23,0.58); touch-action: none; display: flex; align-items: center; justify-content: center; }
+    .touch-knob { width: 46px; height: 46px; border-radius: 50%; background: rgba(251,191,36,0.82); border: 2px solid rgba(255,255,255,0.85); }
+    .t-lbl { position: absolute; font-size: 10px; font-weight: 600; color: rgba(203,213,225,0.8); }
+    .t-top { top: 7px; } .t-bot { bottom: 7px; } .t-l { left: 9px; } .t-r { right: 9px; }
+    .touch-action { pointer-events: auto; width: 78px; height: 78px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.3); background: rgba(2,6,23,0.65); color: #fff; font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 13px; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; cursor: pointer; }
+    .touch-action small { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 10px; font-weight: 500; opacity: 0.8; }
+    .touch-action.pressed { background: rgba(251,191,36,0.85); border-color: #fcd34d; color: #020617; transform: scale(0.95); }
+    .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    .amber { color: #fcd34d; }
+    .orange { color: #fdba74; }
+    .emerald { color: #6ee7b7; }
+    .sky { color: #7dd3fc; }
+    .muted { color: #94a3b8; font-size: 12px; }
+    .menu-backdrop { pointer-events: auto; position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 14px; background: rgba(2, 6, 23, 0.68); }
+    .menu-panel, .summary-panel { width: 100%; max-width: 820px; max-height: 94vh; overflow-y: auto; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14); background: rgba(2, 6, 23, 0.94); padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.6); }
+    .summary-panel { max-width: 500px; }
+    .kicker { font-size: 12px; font-weight: 600; color: rgba(252,211,77,0.9); }
+    h1, h2 { font-family: 'Chakra Petch', sans-serif; margin: 4px 0 0; color: #fff; }
+    h1 { font-size: 30px; }
+    h2 { font-size: 24px; }
+    .menu-head { border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 14px; }
+    .section-label { font-size: 12px; font-weight: 600; color: #cbd5e1; margin: 14px 0 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 639px) { .grid-2 { grid-template-columns: 1fr; } }
+    .mt-16 { margin-top: 8px; }
+    .choice-card { text-align: left; padding: 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(15,23,42,0.75); color: #cbd5e1; cursor: pointer; }
+    .choice-card p { font-size: 12px; line-height: 1.5; margin: 6px 0 0; }
+    .choice-title { font-family: 'Chakra Petch', sans-serif; font-size: 17px; font-weight: 700; color: #fff; }
+    .seg-btn { padding: 10px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: rgba(15,23,42,0.75); color: #cbd5e1; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .active-amber { border-color: #fbbf24; background: rgba(245,158,11,0.15); color: #fff; }
+    .active-orange { border-color: #fb923c; background: rgba(249,115,22,0.15); color: #fff; }
+    .active-sky { border-color: #38bdf8; background: rgba(14,165,233,0.15); color: #fff; }
+    .active-slate { border-color: #cbd5e1; background: rgba(148,163,184,0.18); color: #fff; }
+    .active-indigo { border-color: #818cf8; background: rgba(99,102,241,0.18); color: #fff; }
+    .menu-foot { margin-top: 20px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .controls-help { font-size: 12px; color: #cbd5e1; line-height: 1.6; }
+    .cta-btn { padding: 12px 26px; border-radius: 8px; border: none; background: #fbbf24; color: #020617; font-family: 'Chakra Petch', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .cta-btn:hover { background: #fcd34d; }
+    .hud-shell { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 12px; }
+    .split-divider { position: fixed; top: 0; bottom: 0; left: 50%; width: 2px; background: rgba(2,6,23,0.9); border-left: 1px solid rgba(255,255,255,0.16); }
+    .hud-top, .hud-bottom { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .hud-bottom { align-items: flex-end; }
+    .hud-left-col { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+    .hud-right-col { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+    .hud-pill, .hud-card, .minimap-box, .intro-banner { pointer-events: auto; border: 1px solid rgba(255,255,255,0.15); background: rgba(2,6,23,0.88); border-radius: 8px; padding: 7px 12px; }
+    .hud-pill .title { font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 14px; }
+    .hud-pill .sep { color: #64748b; margin: 0 6px; }
+    .hud-actions { display: flex; gap: 6px; pointer-events: auto; }
+    .icon-btn { height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15); background: rgba(2,6,23,0.88); color: #e2e8f0; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .intro-banner { align-self: center; text-align: center; margin-top: auto; margin-bottom: 48px; border-color: rgba(251,191,36,0.35); }
+    .intro-banner .kicker { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #fcd34d; }
+    .intro-banner .title { font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 16px; margin-top: 2px; }
+    .intro-banner .sub { font-size: 12px; color: #cbd5e1; margin-top: 4px; }
+    .skip-btn { pointer-events: auto; position: fixed; right: 16px; bottom: 18px; z-index: 25; border-radius: 8px; border: 1px solid rgba(252,211,77,0.6); background: rgba(2,6,23,0.92); color: #fde68a; font-family: 'Chakra Petch', sans-serif; font-size: 12px; font-weight: 700; padding: 8px 14px; cursor: pointer; }
+    .skip-btn:hover { background: #fbbf24; color: #020617; }
+    .go-banner { align-self: center; border-radius: 12px; border: 1px solid rgba(252,211,77,0.6); background: rgba(2,6,23,0.92); padding: 10px 24px; font-family: 'Chakra Petch', sans-serif; font-size: 44px; font-weight: 700; color: #fcd34d; box-shadow: 0 18px 40px rgba(0,0,0,0.65); }
+    .countdown-big { align-self: center; font-family: 'Chakra Petch', sans-serif; font-size: 68px; font-weight: 700; color: #fcd34d; text-shadow: 0 4px 18px rgba(0,0,0,0.8); }
+    .boost-wrap { margin-top: 6px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,0.1); }
+    .boost-head { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; color: #fcd34d; margin-bottom: 3px; }
+    .boost-track { width: 100%; height: 6px; border-radius: 999px; background: #1e293b; overflow: hidden; }
+    .boost-fill { height: 100%; background: #fbbf24; border-radius: 999px; }
+    .player-col { display: flex; flex-direction: column; gap: 6px; }
+    .player-col.align-right { align-items: flex-end; }
+    .hud-card { min-width: 190px; padding: 8px 12px; }
+    .hud-card-head { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px; margin-bottom: 6px; font-size: 12px; }
+    .player-id { display: flex; align-items: center; gap: 6px; font-family: 'Chakra Petch', sans-serif; font-weight: 700; }
+    .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
+    .hud-card-body { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .compass-wrap { display: flex; align-items: center; gap: 8px; }
+    .compass-box { width: 32px; height: 32px; border-radius: 6px; background: #0f172a; border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; }
+    .compass-arrow { width: 20px; height: 20px; }
+    .target-name { font-size: 11px; font-weight: 600; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stat-box { text-align: right; }
+    .stat-label { font-size: 10px; color: #94a3b8; }
+    .stat-val { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700; }
+    .warn-chip { background: rgba(69,26,3,0.92); border: 1px solid rgba(251,191,36,0.5); color: #fde68a; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; }
+    .hud-right { display: flex; align-items: flex-end; gap: 12px; }
+    .minimap-box { padding: 5px; }
+    .minimap-head { display: flex; justify-content: space-between; font-size: 11px; color: #cbd5e1; margin-bottom: 4px; }
+    .sum-list { margin-top: 14px; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; background: rgba(15,23,42,0.75); }
+    .sum-row { display: flex; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 14px; }
+    .sum-row:last-child { border-bottom: none; }
+    .sum-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+// src/game/engine.ts
+import * as THREE4 from "three";
+
+// src/game/audio.ts
+var GameAudioEngine = class {
+  constructor() {
+    this.ctx = null;
+    this.masterGain = null;
+    this.noiseBuffer = null;
+    this.muted = false;
+    // Engine synth voice for Player 1 & Player 2
+    this.engineVoices = [];
+  }
+  isMuted() {
+    return this.muted;
+  }
+  setMuted(m) {
+    this.muted = m;
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(m ? 0 : 0.55, this.ctx.currentTime, 0.04);
+    }
+  }
+  unlock() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      this.ctx = new AudioCtx();
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = this.muted ? 0 : 0.55;
+      this.masterGain.connect(this.ctx.destination);
+      const sampleRate = this.ctx.sampleRate;
+      const len = Math.floor(sampleRate * 1.5);
+      this.noiseBuffer = this.ctx.createBuffer(1, len, sampleRate);
+      const data = this.noiseBuffer.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      for (let i = 0; i < 2; i++) {
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        const filter = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+        osc1.type = "sawtooth";
+        osc2.type = "triangle";
+        osc1.frequency.value = 46;
+        osc2.frequency.value = 92;
+        filter.type = "lowpass";
+        filter.frequency.value = 240;
+        filter.Q.value = 2.4;
+        gain.gain.value = 0;
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.masterGain);
+        osc1.start();
+        osc2.start();
+        this.engineVoices.push({ osc1, osc2, filter, gain });
+      }
+    }
+    if (this.ctx.state === "suspended") {
+      void this.ctx.resume();
+    }
+  }
+  updateEngines(p1SpeedRatio, p1Active, p2SpeedRatio, p2Active) {
+    if (!this.ctx || this.ctx.state !== "running") return;
+    const now = this.ctx.currentTime;
+    const states = [
+      { ratio: Math.min(1.48, Math.max(0, p1SpeedRatio)), active: p1Active, panScale: 1 },
+      { ratio: Math.min(1.48, Math.max(0, p2SpeedRatio)), active: p2Active, panScale: 0.45 }
+    ];
+    for (let i = 0; i < this.engineVoices.length; i++) {
+      const v = this.engineVoices[i];
+      const st = states[i];
+      if (!st.active) {
+        v.gain.gain.setTargetAtTime(0, now, 0.08);
+        continue;
+      }
+      const baseFreq = 44 + st.ratio * 98;
+      v.osc1.frequency.setTargetAtTime(baseFreq, now, 0.06);
+      v.osc2.frequency.setTargetAtTime(baseFreq * 1.98, now, 0.06);
+      v.filter.frequency.setTargetAtTime(220 + st.ratio * 760, now, 0.07);
+      v.gain.gain.setTargetAtTime((0.055 + st.ratio * 0.095) * st.panScale, now, 0.08);
+    }
+  }
+  stopEngines() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    for (const v of this.engineVoices) {
+      v.gain.gain.setTargetAtTime(0, now, 0.05);
+    }
+  }
+  playCountdownBeep(isStartSiren) {
+    if (!this.ctx || !this.masterGain || this.muted) return;
+    const now = this.ctx.currentTime;
+    if (!isStartSiren) {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(660, now);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(1e-3, now + 0.22);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + 0.24);
+    } else {
+      const osc1 = this.ctx.createOscillator();
+      const osc2 = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc1.type = "sawtooth";
+      osc2.type = "triangle";
+      osc1.frequency.setValueAtTime(540, now);
+      osc1.frequency.linearRampToValueAtTime(760, now + 0.14);
+      osc1.frequency.setValueAtTime(760, now + 0.52);
+      osc1.frequency.linearRampToValueAtTime(620, now + 0.88);
+      osc2.frequency.setValueAtTime(1480, now);
+      osc2.frequency.linearRampToValueAtTime(1920, now + 0.12);
+      osc2.frequency.setValueAtTime(1840, now + 0.48);
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 2100;
+      gain.gain.setValueAtTime(0.01, now);
+      gain.gain.linearRampToValueAtTime(0.28, now + 0.04);
+      gain.gain.setValueAtTime(0.24, now + 0.55);
+      gain.gain.exponentialRampToValueAtTime(1e-3, now + 0.92);
+      osc1.connect(filter);
+      osc2.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + 0.95);
+      osc2.stop(now + 0.95);
+    }
+  }
+  playSplash(intensity = 0.7) {
+    if (!this.ctx || !this.masterGain || !this.noiseBuffer || this.muted) return;
+    const now = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(950, now);
+    filter.frequency.exponentialRampToValueAtTime(320, now + 0.45);
+    filter.Q.value = 1.2;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.28 * intensity, now);
+    gain.gain.exponentialRampToValueAtTime(1e-3, now + 0.48);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+    src.start(now);
+    src.stop(now + 0.5);
+  }
+  playBuoyChime() {
+    if (!this.ctx || !this.masterGain || this.muted) return;
+    const now = this.ctx.currentTime;
+    const notes = [587.33, 880];
+    notes.forEach((freq, idx) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+      gain.gain.setValueAtTime(0.2, now + idx * 0.08);
+      gain.gain.exponentialRampToValueAtTime(1e-3, now + idx * 0.08 + 0.3);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now + idx * 0.08);
+      osc.stop(now + idx * 0.08 + 0.32);
+    });
+  }
+  playPickupChirp() {
+    if (!this.ctx || !this.masterGain || this.muted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(740, now);
+    osc.frequency.setValueAtTime(1046, now + 0.06);
+    gain.gain.setValueAtTime(0.16, now);
+    gain.gain.exponentialRampToValueAtTime(1e-3, now + 0.18);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.2);
+  }
+  playOffloadSuccess() {
+    if (!this.ctx || !this.masterGain || this.muted) return;
+    const now = this.ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now + i * 0.07);
+      gain.gain.setValueAtTime(0.18, now + i * 0.07);
+      gain.gain.exponentialRampToValueAtTime(1e-3, now + i * 0.07 + 0.35);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now + i * 0.07);
+      osc.stop(now + i * 0.07 + 0.38);
+    });
+  }
+  playExplosion() {
+    if (!this.ctx || !this.masterGain || !this.noiseBuffer || this.muted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const oscGain = this.ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(130, now);
+    osc.frequency.exponentialRampToValueAtTime(28, now + 0.55);
+    oscGain.gain.setValueAtTime(0.45, now);
+    oscGain.gain.exponentialRampToValueAtTime(1e-3, now + 0.6);
+    osc.connect(oscGain);
+    oscGain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.62);
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(1200, now);
+    filter.frequency.exponentialRampToValueAtTime(180, now + 0.85);
+    const nGain = this.ctx.createGain();
+    nGain.gain.setValueAtTime(0.36, now);
+    nGain.gain.exponentialRampToValueAtTime(1e-3, now + 0.9);
+    src.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(this.masterGain);
+    src.start(now);
+    src.stop(now + 0.95);
+  }
+  playCollisionThud() {
+    if (!this.ctx || !this.masterGain || this.muted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(145, now);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.22);
+    gain.gain.setValueAtTime(0.32, now);
+    gain.gain.exponentialRampToValueAtTime(1e-3, now + 0.24);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.26);
+  }
+  dispose() {
+    this.stopEngines();
+    if (this.ctx) {
+      void this.ctx.close();
+      this.ctx = null;
+    }
+  }
+};
+
+// src/game/lakeGeography.ts
+var LAKE_POLYGON = [
+  // North tip near Oleszno / ul. Polna
+  { x: 46, z: -246 },
+  { x: 96, z: -222 },
+  { x: 145, z: -175 },
+  // Eastern bay with small islet
+  { x: 185, z: -154 },
+  { x: 235, z: -144 },
+  { x: 248, z: -102 },
+  { x: 215, z: -64 },
+  { x: 158, z: -76 },
+  { x: 112, z: -42 },
+  { x: 78, z: -6 },
+  // Central narrows (przewężenie) - East headland
+  { x: 48, z: 22 },
+  { x: 44, z: 58 },
+  // Opening into Southern Basin
+  { x: 74, z: 108 },
+  { x: 98, z: 156 },
+  { x: 84, z: 204 },
+  { x: 46, z: 235 },
+  { x: -12, z: 248 },
+  { x: -75, z: 230 },
+  { x: -148, z: 218 },
+  // Far SW arm
+  { x: -214, z: 226 },
+  { x: -256, z: 202 },
+  { x: -244, z: 168 },
+  { x: -186, z: 158 },
+  { x: -142, z: 126 },
+  { x: -108, z: 96 },
+  { x: -74, z: 112 },
+  // West headland below narrows
+  { x: -46, z: 74 },
+  { x: -20, z: 36 },
+  { x: -24, z: -12 },
+  { x: -46, z: -46 },
+  { x: -42, z: -84 },
+  // Oleszno NW straight sandy shoreline (pier anchor)
+  { x: -26, z: -112 },
+  { x: 14, z: -184 },
+  { x: 32, z: -222 }
+];
+var LAKE_ISLET = { x: 196, z: -106, radius: 13.5 };
+var PIER_ORIGIN_X = -6;
+var PIER_ORIGIN_Z = -148;
+var SHORE_DX = 40;
+var SHORE_DZ = -72;
+var SHORE_LEN = Math.hypot(SHORE_DX, SHORE_DZ);
+var PIER_TX = SHORE_DX / SHORE_LEN;
+var PIER_TZ = SHORE_DZ / SHORE_LEN;
+var PIER_NX = -PIER_TZ;
+var PIER_NZ = PIER_TX;
+var PIER_ORIGIN = { x: PIER_ORIGIN_X, z: PIER_ORIGIN_Z };
+var PIER_ANGLE = Math.atan2(PIER_NX, PIER_NZ);
+var PIER_HALF_WIDTH = 16.5;
+var PIER_LENGTH = 36;
+var PIER_DECK_Y = 0.95;
+function worldToPierLocal(x, z) {
+  const dx = x - PIER_ORIGIN_X;
+  const dz = z - PIER_ORIGIN_Z;
+  return {
+    u: dx * PIER_TX + dz * PIER_TZ,
+    v: dx * PIER_NX + dz * PIER_NZ
+  };
+}
+function pierLocalToWorld(u, v) {
+  return {
+    x: PIER_ORIGIN_X + u * PIER_TX + v * PIER_NX,
+    z: PIER_ORIGIN_Z + u * PIER_TZ + v * PIER_NZ
+  };
+}
+function isOnPierOrShoreApron(x, z, margin = 0.35) {
+  const { u, v } = worldToPierLocal(x, z);
+  if (v <= 1.8 + margin && v >= -28 && Math.abs(u) <= 22) return true;
+  if (v < -0.5 || v > PIER_LENGTH + margin) return false;
+  if (Math.abs(u) > PIER_HALF_WIDTH + margin) return false;
+  const w = 1.45 + margin;
+  if (Math.abs(u + 15) <= w) return true;
+  if (Math.abs(u - 15) <= w) return true;
+  if (Math.abs(u) <= w) return true;
+  if (Math.abs(v - 17.5) <= w) return true;
+  if (Math.abs(v - 34.5) <= w) return true;
+  return false;
+}
+function resolvePierBoatCollision(x, z, radius) {
+  const { u, v } = worldToPierLocal(x, z);
+  const minU = -16.6;
+  const maxU = 16.6;
+  const minV = 0;
+  const maxV = 36.2;
+  const inUnloadingZone = v >= 33.5 && v <= 49 && Math.abs(u) <= 23;
+  const clampedU = Math.max(minU, Math.min(maxU, u));
+  const clampedV = Math.max(minV, Math.min(maxV, v));
+  const du = u - clampedU;
+  const dv = v - clampedV;
+  const distSq = du * du + dv * dv;
+  if (distSq < radius * radius) {
+    let pushU = 0;
+    let pushV = 0;
+    if (distSq > 1e-6) {
+      const dist = Math.sqrt(distSq);
+      const overlap = radius - dist;
+      pushU = du / dist * overlap;
+      pushV = dv / dist * overlap;
+    } else {
+      const distOutV = maxV - v;
+      const distLeft = u - minU;
+      const distRight = maxU - u;
+      if (distOutV <= distLeft && distOutV <= distRight) {
+        pushV = distOutV + radius;
+      } else if (distLeft < distRight) {
+        pushU = -(distLeft + radius);
+      } else {
+        pushU = distRight + radius;
+      }
+    }
+    return {
+      hit: true,
+      pushX: pushU * PIER_TX + pushV * PIER_NX,
+      pushZ: pushU * PIER_TZ + pushV * PIER_NZ,
+      inUnloadingZone
+    };
+  }
+  return { hit: false, pushX: 0, pushZ: 0, inUnloadingZone };
+}
+function pointInLakePolygon(x, z) {
+  let inside = false;
+  const n = LAKE_POLYGON.length;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const xi = LAKE_POLYGON[i].x;
+    const zi = LAKE_POLYGON[i].z;
+    const xj = LAKE_POLYGON[j].x;
+    const zj = LAKE_POLYGON[j].z;
+    const intersect = zi > z !== zj > z && x < (xj - xi) * (z - zi) / (zj - zi + 1e-12) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+function distanceToPolygonEdges(x, z) {
+  let minSq = Infinity;
+  const n = LAKE_POLYGON.length;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const ax = LAKE_POLYGON[j].x;
+    const az = LAKE_POLYGON[j].z;
+    const bx = LAKE_POLYGON[i].x;
+    const bz = LAKE_POLYGON[i].z;
+    const abx = bx - ax;
+    const abz = bz - az;
+    const lenSq = abx * abx + abz * abz;
+    const t = Math.max(0, Math.min(1, ((x - ax) * abx + (z - az) * abz) / lenSq));
+    const px = ax + t * abx;
+    const pz = az + t * abz;
+    const dx = x - px;
+    const dz = z - pz;
+    const dSq = dx * dx + dz * dz;
+    if (dSq < minSq) minSq = dSq;
+  }
+  return Math.sqrt(minSq);
+}
+function signedDistanceToLake(x, z) {
+  const edgeDist = distanceToPolygonEdges(x, z);
+  const insideOuter = pointInLakePolygon(x, z);
+  let sdf = insideOuter ? -edgeDist : edgeDist;
+  const isletDist = Math.hypot(x - LAKE_ISLET.x, z - LAKE_ISLET.z) - LAKE_ISLET.radius;
+  if (isletDist < 0) {
+    return Math.max(sdf, -isletDist);
+  }
+  if (insideOuter) {
+    sdf = Math.max(sdf, -isletDist);
+  }
+  return sdf;
+}
+function lakeShoreNormal(x, z) {
+  const eps = 0.6;
+  const gx = signedDistanceToLake(x + eps, z) - signedDistanceToLake(x - eps, z);
+  const gz = signedDistanceToLake(x, z + eps) - signedDistanceToLake(x, z - eps);
+  const len = Math.hypot(gx, gz) || 1;
+  return { x: gx / len, z: gz / len };
+}
+function terrainHeightAt(x, z) {
+  const d = signedDistanceToLake(x, z);
+  if (d < 0) {
+    const depth = Math.min(1, -d / 18);
+    return -0.2 - depth * 4.5;
+  }
+  const { u, v } = worldToPierLocal(x, z);
+  const inOlesznoZone = v < 4 && v > -185 && Math.abs(u) < 130;
+  const hillNoise = Math.sin(x * 0.018) * Math.cos(z * 0.016) * 2.2 + Math.sin(x * 0.045 + z * 0.032) * 0.85 + Math.cos(x * 9e-3 - z * 0.011) * 2.8;
+  const bankRise = Math.min(1, d / 16);
+  let h = 0.15 + bankRise * (1.8 + Math.max(0, hillNoise));
+  if (inOlesznoZone) {
+    const beachBlend = Math.max(0, Math.min(1, (-v - 2) / 14));
+    const flatHeight = 0.22 + beachBlend * 1.25;
+    const zoneFade = Math.max(0, 1 - Math.max(0, Math.abs(u) - 95) / 35);
+    h = h * (1 - zoneFade * 0.9) + flatHeight * (zoneFade * 0.9);
+  }
+  return h;
+}
+var REGATTA_BUOYS = [
+  { x: 148, z: -124 },
+  // 1: East bay approaching the islet
+  { x: 76, z: -38 },
+  // 2: SE approach to central narrows
+  { x: 16, z: 78 },
+  // 3: South exit of central narrows
+  { x: 18, z: 204 },
+  // 4: Deep southern cove
+  { x: -195, z: 188 },
+  // 5: Far SW arm
+  { x: -66, z: 118 },
+  // 6: West shore returning toward narrows
+  { x: -2, z: -18 }
+  // 7: North exit of narrows returning to Oleszno
+];
+var REED_SHALLOWS = [
+  { x: 122, z: -162, radius: 16 },
+  { x: 222, z: -86, radius: 15 },
+  { x: 46, z: -206, radius: 15 },
+  { x: -16, z: 10, radius: 12 },
+  // West edge of narrows
+  { x: 38, z: 38, radius: 11 },
+  // East edge of narrows
+  { x: 64, z: 176, radius: 16 },
+  { x: -116, z: 196, radius: 17 },
+  { x: -164, z: 152, radius: 15 },
+  { x: -86, z: 96, radius: 14 }
+];
+var INITIAL_LOGS = [
+  { x: 96, z: -98, angle: 0.4 },
+  { x: 52, z: -64, angle: 1.8 },
+  { x: 14, z: 38, angle: 0.9 },
+  { x: 24, z: 132, angle: 2.3 },
+  { x: -45, z: 174, angle: 0.2 },
+  { x: -145, z: 186, angle: 1.4 },
+  { x: -12, z: -62, angle: 2.7 }
+];
+var CROSSWIND_ZONE = {
+  minX: -48,
+  maxX: 60,
+  minZ: -8,
+  maxZ: 68,
+  forceX: -14.5,
+  // Pushes boats briskly toward the west reed shore
+  forceZ: 2
+};
+var EVAC_PICKUP_SPOTS = [
+  { x: 214, z: -128, label: "Zatoka Wschodnia" },
+  { x: 52, z: -214, label: "P\xF3\u0142nocny Cypel" },
+  { x: 162, z: -98, label: "Wyspa Bucierz" },
+  { x: 32, z: 46, label: "Przesmyk Wschodni" },
+  { x: 68, z: 176, label: "Zatoka Po\u0142udniowa" },
+  { x: -220, z: 188, label: "P\xF3\u0142wysep Zachodni" },
+  { x: -94, z: 102, label: "Cypel Zachodni" },
+  { x: -14, z: 198, label: "Brzeg Po\u0142udniowy" }
+];
+var SMOKE_SCREENS = [
+  { x: 128, z: -102, radius: 26 },
+  { x: 14, z: 44, radius: 24 },
+  { x: -125, z: 172, radius: 28 }
+];
+var OIL_HAZARDS = [
+  { x: 82, z: -84, radius: 11 },
+  { x: 26, z: 14, radius: 10 },
+  { x: 24, z: 136, radius: 12 },
+  { x: -82, z: 162, radius: 11 },
+  { x: -20, z: -38, radius: 10 }
+];
+var BOAT_SLIPS = {
+  p1: {
+    ...pierLocalToWorld(-14.2, 39.4),
+    heading: PIER_ANGLE + 0.12,
+    pierTarget: pierLocalToWorld(-14.2, 34.5)
+  },
+  p2: {
+    ...pierLocalToWorld(14.2, 39.4),
+    heading: PIER_ANGLE - 0.12,
+    pierTarget: pierLocalToWorld(14.2, 34.5)
+  }
+};
+var RUNNER_SPAWNS = {
+  p1: pierLocalToWorld(-1.2, 34.5),
+  p2: pierLocalToWorld(3.2, 34.5)
+};
+var UNLOAD_DOCK_CENTER = pierLocalToWorld(0, 41);
+
+// src/game/lighting.ts
+import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+function createLightingRig(scene, renderer, isSoftwareGl) {
+  const pmremGenerator = new THREE.PMREMGenerator(renderer);
+  const envRT = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
+  scene.environment = envRT.texture;
+  pmremGenerator.dispose();
+  const sunLight = new THREE.DirectionalLight(16768168, 2.2);
+  sunLight.position.set(120, 90, 80);
+  sunLight.castShadow = !isSoftwareGl;
+  sunLight.shadow.mapSize.width = 2048;
+  sunLight.shadow.mapSize.height = 2048;
+  sunLight.shadow.camera.near = 10;
+  sunLight.shadow.camera.far = 480;
+  const d = 140;
+  sunLight.shadow.camera.left = -d;
+  sunLight.shadow.camera.right = d;
+  sunLight.shadow.camera.top = d;
+  sunLight.shadow.camera.bottom = -d;
+  sunLight.shadow.bias = -5e-4;
+  sunLight.shadow.normalBias = 0.03;
+  scene.add(sunLight);
+  scene.add(sunLight.target);
+  const hemiLight = new THREE.HemisphereLight(8959206, 3885352, 0.85);
+  scene.add(hemiLight);
+  const rimLight = new THREE.DirectionalLight(10405375, 0.55);
+  rimLight.position.set(-140, 65, -120);
+  scene.add(rimLight);
+  const pierLights = [];
+  const duskEmissives = [];
+  const applyPreset = (preset) => {
+    if (preset === "golden") {
+      const skyColor = new THREE.Color(14461306);
+      scene.background = skyColor;
+      scene.fog = new THREE.FogExp2(14198393, 21e-4);
+      sunLight.color.setHex(16763778);
+      sunLight.intensity = 2.65;
+      sunLight.position.set(160, 58, 95);
+      hemiLight.color.setHex(10143472);
+      hemiLight.groundColor.setHex(5587497);
+      hemiLight.intensity = 0.82;
+      rimLight.color.setHex(16769461);
+      rimLight.intensity = 0.55;
+      scene.environmentIntensity = 0.72;
+      renderer.toneMappingExposure = 1.08;
+      pierLights.forEach((l) => l.intensity = 0);
+      duskEmissives.forEach((e) => e.material.emissiveIntensity = 0.15);
+    } else if (preset === "mist") {
+      const skyColor = new THREE.Color(11452620);
+      scene.background = skyColor;
+      scene.fog = new THREE.FogExp2(11715535, 44e-4);
+      sunLight.color.setHex(15594746);
+      sunLight.intensity = 1.65;
+      sunLight.position.set(95, 110, 65);
+      hemiLight.color.setHex(13820395);
+      hemiLight.groundColor.setHex(4873032);
+      hemiLight.intensity = 1.05;
+      rimLight.color.setHex(13361391);
+      rimLight.intensity = 0.45;
+      scene.environmentIntensity = 0.65;
+      renderer.toneMappingExposure = 1.05;
+      pierLights.forEach((l) => l.intensity = 0);
+      duskEmissives.forEach((e) => e.material.emissiveIntensity = 0.25);
+    } else {
+      const skyColor = new THREE.Color(1449782);
+      scene.background = skyColor;
+      scene.fog = new THREE.FogExp2(1515576, 28e-4);
+      sunLight.color.setHex(8231904);
+      sunLight.intensity = 0.95;
+      sunLight.position.set(-110, 75, -90);
+      hemiLight.color.setHex(3821434);
+      hemiLight.groundColor.setHex(1383718);
+      hemiLight.intensity = 0.68;
+      rimLight.color.setHex(16096864);
+      rimLight.intensity = 0.52;
+      scene.environmentIntensity = 0.42;
+      renderer.toneMappingExposure = 1.25;
+      pierLights.forEach((l) => l.intensity = 16);
+      duskEmissives.forEach((e) => e.material.emissiveIntensity = e.baseIntensity);
+    }
+  };
+  const updateSunFollow = (targetX, targetZ) => {
+    const offsetX = sunLight.position.x - sunLight.target.position.x;
+    const offsetZ = sunLight.position.z - sunLight.target.position.z;
+    sunLight.target.position.set(targetX, 0, targetZ);
+    sunLight.position.x = targetX + offsetX;
+    sunLight.position.z = targetZ + offsetZ;
+  };
+  return {
+    sunLight,
+    hemiLight,
+    rimLight,
+    pierLights,
+    duskEmissives,
+    applyPreset,
+    updateSunFollow,
+    dispose: () => {
+      envRT.dispose();
+    }
+  };
+}
+
+// src/game/models.ts
+import * as THREE2 from "three";
+function createCharacterModel(uniformColor, helmetColor, isMajor = false) {
+  const group = new THREE2.Group();
+  const pantsMat = new THREE2.MeshStandardMaterial({ color: 3555372, roughness: 0.85 });
+  const vestMat = new THREE2.MeshStandardMaterial({ color: uniformColor, roughness: 0.72 });
+  const skinMat = new THREE2.MeshStandardMaterial({ color: 14464146, roughness: 0.65 });
+  const helmetMat = new THREE2.MeshStandardMaterial({
+    color: helmetColor,
+    roughness: 0.4,
+    metalness: 0.15
+  });
+  const bootMat = new THREE2.MeshStandardMaterial({ color: 1974306, roughness: 0.9 });
+  const legGeo = new THREE2.BoxGeometry(0.24, 0.72, 0.26);
+  legGeo.translate(0, -0.36, 0);
+  const leftLeg = new THREE2.Mesh(legGeo, pantsMat);
+  leftLeg.position.set(-0.14, 0.76, 0);
+  leftLeg.castShadow = true;
+  group.add(leftLeg);
+  const rightLeg = new THREE2.Mesh(legGeo, pantsMat);
+  rightLeg.position.set(0.14, 0.76, 0);
+  rightLeg.castShadow = true;
+  group.add(rightLeg);
+  const bootGeo = new THREE2.BoxGeometry(0.26, 0.18, 0.34);
+  const bootL = new THREE2.Mesh(bootGeo, bootMat);
+  bootL.position.set(0, -0.68, 0.04);
+  leftLeg.add(bootL);
+  const bootR = new THREE2.Mesh(bootGeo, bootMat);
+  bootR.position.set(0, -0.68, 0.04);
+  rightLeg.add(bootR);
+  const torso = new THREE2.Mesh(new THREE2.BoxGeometry(0.58, 0.72, 0.34), vestMat);
+  torso.position.set(0, 1.14, 0);
+  torso.castShadow = true;
+  group.add(torso);
+  const lifeJacket = new THREE2.Mesh(
+    new THREE2.BoxGeometry(0.64, 0.44, 0.4),
+    new THREE2.MeshStandardMaterial({ color: isMajor ? 14251782 : 15105570, roughness: 0.58 })
+  );
+  lifeJacket.position.set(0, 1.18, 0);
+  lifeJacket.castShadow = true;
+  group.add(lifeJacket);
+  if (isMajor) {
+    const boardMat = new THREE2.MeshStandardMaterial({
+      color: 1976635,
+      roughness: 0.5,
+      metalness: 0.2
+    });
+    const goldMat = new THREE2.MeshStandardMaterial({
+      color: 16436245,
+      emissive: 11817737,
+      emissiveIntensity: 0.25,
+      roughness: 0.22,
+      metalness: 0.85
+    });
+    for (const sx of [-0.3, 0.3]) {
+      const epaulette = new THREE2.Group();
+      epaulette.position.set(sx, 1.52, 0);
+      epaulette.rotation.z = sx < 0 ? 0.08 : -0.08;
+      const board = new THREE2.Mesh(new THREE2.BoxGeometry(0.18, 0.055, 0.32), boardMat);
+      board.castShadow = true;
+      epaulette.add(board);
+      for (const bz of [-0.09, -0.02]) {
+        const bar = new THREE2.Mesh(new THREE2.BoxGeometry(0.17, 0.025, 0.032), goldMat);
+        bar.position.set(0, 0.036, bz);
+        epaulette.add(bar);
+      }
+      const star = new THREE2.Mesh(new THREE2.OctahedronGeometry(0.048, 0), goldMat);
+      star.scale.set(1, 0.45, 1);
+      star.position.set(0, 0.042, 0.075);
+      epaulette.add(star);
+      group.add(epaulette);
+    }
+  }
+  const armGeo = new THREE2.BoxGeometry(0.18, 0.62, 0.2);
+  armGeo.translate(0, -0.26, 0);
+  const leftArm = new THREE2.Mesh(armGeo, vestMat);
+  leftArm.position.set(-0.4, 1.4, 0);
+  leftArm.castShadow = true;
+  group.add(leftArm);
+  const rightArm = new THREE2.Mesh(armGeo, vestMat);
+  rightArm.position.set(0.4, 1.4, 0);
+  rightArm.castShadow = true;
+  group.add(rightArm);
+  const head = new THREE2.Mesh(new THREE2.SphereGeometry(0.22, 12, 10), skinMat);
+  head.position.set(0, 1.72, 0);
+  head.castShadow = true;
+  group.add(head);
+  const helmet = new THREE2.Mesh(
+    new THREE2.SphereGeometry(0.25, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62),
+    helmetMat
+  );
+  helmet.position.set(0, 1.75, 0);
+  helmet.castShadow = true;
+  group.add(helmet);
+  if (isMajor) {
+    const crest = new THREE2.Mesh(
+      new THREE2.BoxGeometry(0.08, 0.08, 0.04),
+      new THREE2.MeshStandardMaterial({ color: 16436245, roughness: 0.25, metalness: 0.85 })
+    );
+    crest.position.set(0, 1.88, 0.23);
+    group.add(crest);
+  }
+  return { group, leftLeg, rightLeg, leftArm, rightArm };
+}
+function createMotorboatModel(hullColor, stripeColor, lightingRig, driverIsMajor = false) {
+  const group = new THREE2.Group();
+  const hullGroup = new THREE2.Group();
+  group.add(hullGroup);
+  const hullShape = new THREE2.Shape();
+  hullShape.moveTo(0, 3.6);
+  hullShape.quadraticCurveTo(1.35, 2.2, 1.45, 0.2);
+  hullShape.lineTo(1.38, -2.9);
+  hullShape.lineTo(-1.38, -2.9);
+  hullShape.lineTo(-1.45, 0.2);
+  hullShape.quadraticCurveTo(-1.35, 2.2, 0, 3.6);
+  const hullGeo = new THREE2.ExtrudeGeometry(hullShape, {
+    depth: 0.78,
+    bevelEnabled: true,
+    bevelThickness: 0.14,
+    bevelSize: 0.12,
+    bevelSegments: 2
+  });
+  hullGeo.rotateX(-Math.PI / 2);
+  hullGeo.rotateY(Math.PI);
+  const hullMat = new THREE2.MeshStandardMaterial({
+    color: hullColor,
+    roughness: 0.35,
+    metalness: 0.25
+  });
+  const hullMesh = new THREE2.Mesh(hullGeo, hullMat);
+  hullMesh.position.y = -0.18;
+  hullMesh.castShadow = true;
+  hullMesh.receiveShadow = true;
+  hullGroup.add(hullMesh);
+  const deckShape = new THREE2.Shape();
+  deckShape.moveTo(0, 2.9);
+  deckShape.quadraticCurveTo(1.05, 1.8, 1.12, 0.1);
+  deckShape.lineTo(1.08, -2.55);
+  deckShape.lineTo(-1.08, -2.55);
+  deckShape.lineTo(-1.12, 0.1);
+  deckShape.quadraticCurveTo(-1.05, 1.8, 0, 2.9);
+  const deckGeo = new THREE2.ExtrudeGeometry(deckShape, { depth: 0.12, bevelEnabled: false });
+  deckGeo.rotateX(-Math.PI / 2);
+  deckGeo.rotateY(Math.PI);
+  const deckMesh = new THREE2.Mesh(
+    deckGeo,
+    new THREE2.MeshStandardMaterial({ color: 2501942, roughness: 0.88 })
+  );
+  deckMesh.position.y = 0.56;
+  deckMesh.receiveShadow = true;
+  hullGroup.add(deckMesh);
+  const stripeMat = new THREE2.MeshStandardMaterial({
+    color: stripeColor,
+    roughness: 0.32,
+    metalness: 0.35
+  });
+  const leftStripe = new THREE2.Mesh(new THREE2.BoxGeometry(0.14, 0.22, 4.6), stripeMat);
+  leftStripe.position.set(-1.42, 0.42, -0.35);
+  hullGroup.add(leftStripe);
+  const rightStripe = new THREE2.Mesh(new THREE2.BoxGeometry(0.14, 0.22, 4.6), stripeMat);
+  rightStripe.position.set(1.42, 0.42, -0.35);
+  hullGroup.add(rightStripe);
+  const benchMat = new THREE2.MeshStandardMaterial({ color: 3884112, roughness: 0.78 });
+  const benchL = new THREE2.Mesh(new THREE2.BoxGeometry(0.55, 0.24, 3.2), benchMat);
+  benchL.position.set(-0.76, 0.78, -0.45);
+  hullGroup.add(benchL);
+  const benchR = new THREE2.Mesh(new THREE2.BoxGeometry(0.55, 0.24, 3.2), benchMat);
+  benchR.position.set(0.76, 0.78, -0.45);
+  hullGroup.add(benchR);
+  const consoleBox = new THREE2.Mesh(
+    new THREE2.BoxGeometry(0.78, 0.75, 0.6),
+    new THREE2.MeshStandardMaterial({ color: 1975598, roughness: 0.55, metalness: 0.3 })
+  );
+  consoleBox.position.set(0, 1, 0.75);
+  consoleBox.castShadow = true;
+  hullGroup.add(consoleBox);
+  const windshield = new THREE2.Mesh(
+    new THREE2.BoxGeometry(0.95, 0.45, 0.08),
+    new THREE2.MeshPhysicalMaterial({
+      color: 10082815,
+      roughness: 0.1,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 0.52
+    })
+  );
+  windshield.position.set(0, 1.52, 0.92);
+  windshield.rotation.x = -0.35;
+  hullGroup.add(windshield);
+  const motorBody = new THREE2.Mesh(
+    new THREE2.BoxGeometry(0.58, 0.82, 0.68),
+    new THREE2.MeshStandardMaterial({ color: 1711652, roughness: 0.32, metalness: 0.7 })
+  );
+  motorBody.position.set(0, 0.92, -3.15);
+  motorBody.castShadow = true;
+  hullGroup.add(motorBody);
+  const motorShaft = new THREE2.Mesh(
+    new THREE2.BoxGeometry(0.18, 0.85, 0.26),
+    new THREE2.MeshStandardMaterial({ color: 3554630, roughness: 0.4, metalness: 0.75 })
+  );
+  motorShaft.position.set(0, 0.25, -3.18);
+  hullGroup.add(motorShaft);
+  const propeller = new THREE2.Mesh(
+    new THREE2.BoxGeometry(0.55, 0.12, 0.08),
+    new THREE2.MeshStandardMaterial({ color: 14264138, roughness: 0.25, metalness: 0.9 })
+  );
+  propeller.position.set(0, -0.05, -3.35);
+  hullGroup.add(propeller);
+  const lampHousing = new THREE2.Mesh(
+    new THREE2.CylinderGeometry(0.14, 0.18, 0.26, 10),
+    new THREE2.MeshStandardMaterial({ color: 2106412, roughness: 0.4, metalness: 0.8 })
+  );
+  lampHousing.rotation.x = Math.PI / 2;
+  lampHousing.position.set(0, 0.86, 2.75);
+  hullGroup.add(lampHousing);
+  const headlightBulbMat = new THREE2.MeshStandardMaterial({
+    color: 16774092,
+    emissive: 16766328,
+    emissiveIntensity: 0.2,
+    roughness: 0.2
+  });
+  const bulb = new THREE2.Mesh(new THREE2.SphereGeometry(0.12, 8, 8), headlightBulbMat);
+  bulb.position.set(0, 0.86, 2.86);
+  hullGroup.add(bulb);
+  lightingRig.duskEmissives.push({ material: headlightBulbMat, baseIntensity: 2.8 });
+  const headlight = new THREE2.SpotLight(16770995, 0, 48, Math.PI / 5, 0.55, 1.3);
+  headlight.position.set(0, 1.1, 2.8);
+  headlight.target.position.set(0, 0, 18);
+  hullGroup.add(headlight);
+  hullGroup.add(headlight.target);
+  const driverFigure = createCharacterModel(stripeColor, 2436388, driverIsMajor).group;
+  driverFigure.scale.setScalar(0.88);
+  driverFigure.position.set(0, 0.35, 0.05);
+  driverFigure.visible = false;
+  hullGroup.add(driverFigure);
+  const soldierSlots = [];
+  const slotCoords = [
+    [-0.76, -1.6],
+    [0.76, -1.6],
+    [-0.76, -0.5],
+    [0.76, -0.5],
+    [-0.76, 0.6],
+    [0.76, 0.6]
+  ];
+  for (const [sx, sz] of slotCoords) {
+    const soldier = createCharacterModel(4939067, 3885102).group;
+    soldier.scale.setScalar(0.82);
+    soldier.position.set(sx, 0.36, sz);
+    soldier.rotation.y = sx < 0 ? Math.PI * 0.35 : -Math.PI * 0.35;
+    soldier.visible = false;
+    hullGroup.add(soldier);
+    soldierSlots.push(soldier);
+  }
+  return {
+    group,
+    hullGroup,
+    propeller,
+    headlight,
+    headlightBulbMat,
+    soldierSlots,
+    driverFigure
+  };
+}
+function createOlesznoPier(textures, lightingRig) {
+  const pierGroup = new THREE2.Group();
+  pierGroup.position.set(PIER_ORIGIN.x, 0, PIER_ORIGIN.z);
+  pierGroup.rotation.y = PIER_ANGLE;
+  const deckMat = new THREE2.MeshStandardMaterial({
+    map: textures.woodPlank,
+    roughness: 0.85,
+    metalness: 0.05
+  });
+  const curbMat = new THREE2.MeshStandardMaterial({ color: 6047282, roughness: 0.9 });
+  const pilingMat = new THREE2.MeshStandardMaterial({ color: 4009504, roughness: 0.92 });
+  const bollardMat = new THREE2.MeshStandardMaterial({
+    color: 14251782,
+    roughness: 0.4,
+    metalness: 0.5
+  });
+  const addWalkway = (uCenter, vCenter, widthU, lengthV) => {
+    const plank = new THREE2.Mesh(new THREE2.BoxGeometry(widthU, 0.24, lengthV), deckMat);
+    plank.position.set(uCenter, PIER_DECK_Y - 0.12, vCenter);
+    plank.castShadow = true;
+    plank.receiveShadow = true;
+    pierGroup.add(plank);
+    const rim = new THREE2.Mesh(
+      new THREE2.BoxGeometry(widthU + 0.12, 0.14, lengthV + 0.12),
+      curbMat
+    );
+    rim.position.set(uCenter, PIER_DECK_Y - 0.26, vCenter);
+    rim.castShadow = true;
+    pierGroup.add(rim);
+  };
+  const apron = new THREE2.Mesh(
+    new THREE2.BoxGeometry(36, 0.35, 4.2),
+    new THREE2.MeshStandardMaterial({ color: 10195586, roughness: 0.9 })
+  );
+  apron.position.set(0, 0.55, 0.2);
+  apron.receiveShadow = true;
+  pierGroup.add(apron);
+  addWalkway(-15, 18, 2.9, 36);
+  addWalkway(15, 18, 2.9, 36);
+  addWalkway(0, 18, 2.8, 36);
+  addWalkway(0, 17.5, 33, 2.8);
+  addWalkway(0, 34.5, 33, 2.9);
+  const pilingGeo = new THREE2.CylinderGeometry(0.18, 0.22, 3.6, 8);
+  const uCoords = [-16.2, -13.8, -7.5, -1.2, 1.2, 7.5, 13.8, 16.2];
+  const vCoords = [2.5, 9.5, 17.5, 26, 34.5];
+  for (const u of uCoords) {
+    for (const v of vCoords) {
+      const onLong = Math.abs(u + 15) < 1.6 || Math.abs(u - 15) < 1.6 || Math.abs(u) < 1.6;
+      const onCross = Math.abs(v - 17.5) < 1.6 || Math.abs(v - 34.5) < 1.6;
+      if (!onLong && !onCross) continue;
+      const pile = new THREE2.Mesh(pilingGeo, pilingMat);
+      pile.position.set(u, -0.5, v);
+      pile.castShadow = true;
+      pierGroup.add(pile);
+    }
+  }
+  const lanternCorners = [
+    [-15.2, 3.2],
+    [15.2, 3.2],
+    [-15.2, 17.5],
+    [15.2, 17.5],
+    [-15.2, 34.8],
+    [0, 34.8],
+    [15.2, 34.8]
+  ];
+  const postMat = new THREE2.MeshStandardMaterial({ color: 2764856, roughness: 0.45, metalness: 0.7 });
+  for (let i = 0; i < lanternCorners.length; i++) {
+    const [lu, lv] = lanternCorners[i];
+    const post = new THREE2.Mesh(new THREE2.CylinderGeometry(0.08, 0.1, 2.4, 8), postMat);
+    post.position.set(lu, PIER_DECK_Y + 1.2, lv);
+    post.castShadow = true;
+    pierGroup.add(post);
+    const lampMat = new THREE2.MeshStandardMaterial({
+      color: 16772026,
+      emissive: 16754491,
+      emissiveIntensity: 0.15,
+      roughness: 0.2
+    });
+    const globe = new THREE2.Mesh(new THREE2.SphereGeometry(0.22, 10, 8), lampMat);
+    globe.position.set(lu, PIER_DECK_Y + 2.45, lv);
+    pierGroup.add(globe);
+    lightingRig.duskEmissives.push({ material: lampMat, baseIntensity: 3.4 });
+    if (lv > 15 && i % 2 === 0) {
+      const pLight = new THREE2.PointLight(16755268, 0, 32, 1.6);
+      pLight.position.set(lu, PIER_DECK_Y + 2.5, lv);
+      pierGroup.add(pLight);
+      lightingRig.pierLights.push(pLight);
+    }
+  }
+  const bollardCoords = [
+    [-11.5, 35.6],
+    [-4.5, 35.6],
+    [4.5, 35.6],
+    [11.5, 35.6]
+  ];
+  for (const [bu, bv] of bollardCoords) {
+    const bollard = new THREE2.Mesh(new THREE2.CylinderGeometry(0.14, 0.18, 0.55, 8), bollardMat);
+    bollard.position.set(bu, PIER_DECK_Y + 0.28, bv);
+    pierGroup.add(bollard);
+  }
+  const lifeMat = new THREE2.MeshStandardMaterial({ color: 15357964, roughness: 0.45 });
+  const ring1 = new THREE2.Mesh(new THREE2.TorusGeometry(0.32, 0.09, 8, 16), lifeMat);
+  ring1.position.set(-15.2, PIER_DECK_Y + 1.1, 18.8);
+  pierGroup.add(ring1);
+  const ring2 = new THREE2.Mesh(new THREE2.TorusGeometry(0.32, 0.09, 8, 16), lifeMat);
+  ring2.position.set(15.2, PIER_DECK_Y + 1.1, 18.8);
+  pierGroup.add(ring2);
+  return pierGroup;
+}
+function createOlesznoVillage(scene, textures) {
+  const villageGroup = new THREE2.Group();
+  scene.add(villageGroup);
+  const wallMat = new THREE2.MeshStandardMaterial({
+    map: textures.barracksWall,
+    roughness: 0.85
+  });
+  const roofMat = new THREE2.MeshStandardMaterial({
+    map: textures.roofCorrugated,
+    roughness: 0.65,
+    metalness: 0.25
+  });
+  const redRoofMat = new THREE2.MeshStandardMaterial({
+    color: 8140326,
+    roughness: 0.72
+  });
+  const roadMat = new THREE2.MeshStandardMaterial({
+    map: textures.asphalt,
+    roughness: 0.88
+  });
+  const addBarracks = (u, v, w, d, h, angleOffset = 0, useRedRoof = false) => {
+    const pos = pierLocalToWorld(u, v);
+    const groundY = terrainHeightAt(pos.x, pos.z);
+    const bGroup = new THREE2.Group();
+    bGroup.position.set(pos.x, groundY - 0.1, pos.z);
+    bGroup.rotation.y = PIER_ANGLE + angleOffset;
+    const body = new THREE2.Mesh(new THREE2.BoxGeometry(w, h, d), wallMat);
+    body.position.y = h / 2;
+    body.castShadow = true;
+    body.receiveShadow = true;
+    bGroup.add(body);
+    const roofGeo = new THREE2.ConeGeometry(Math.max(w, d) * 0.76, 2.4, 4);
+    roofGeo.rotateY(Math.PI / 4);
+    roofGeo.scale(w / Math.max(w, d), 1, d / Math.max(w, d));
+    const roof = new THREE2.Mesh(roofGeo, useRedRoof ? redRoofMat : roofMat);
+    roof.position.y = h + 1.15;
+    roof.castShadow = true;
+    bGroup.add(roof);
+    villageGroup.add(bGroup);
+  };
+  addBarracks(-16, -34, 34, 9.5, 5.4, 0, false);
+  addBarracks(-10, -24, 11, 13, 5.2, 0, false);
+  const parkowaPos = pierLocalToWorld(-10, -52);
+  const parkowaMesh = new THREE2.Mesh(new THREE2.BoxGeometry(170, 0.14, 7.5), roadMat);
+  parkowaMesh.position.set(parkowaPos.x, terrainHeightAt(parkowaPos.x, parkowaPos.z) + 0.04, parkowaPos.z);
+  parkowaMesh.rotation.y = PIER_ANGLE;
+  parkowaMesh.receiveShadow = true;
+  villageGroup.add(parkowaMesh);
+  const glownaPos = pierLocalToWorld(15, -92);
+  const glownaMesh = new THREE2.Mesh(new THREE2.BoxGeometry(190, 0.14, 8.5), roadMat);
+  glownaMesh.position.set(glownaPos.x, terrainHeightAt(glownaPos.x, glownaPos.z) + 0.04, glownaPos.z);
+  glownaMesh.rotation.y = PIER_ANGLE + 0.42;
+  glownaMesh.receiveShadow = true;
+  villageGroup.add(glownaMesh);
+  const lotPos = pierLocalToWorld(-26, -78);
+  const lotMesh = new THREE2.Mesh(
+    new THREE2.BoxGeometry(42, 0.14, 28),
+    new THREE2.MeshStandardMaterial({ color: 4936024, roughness: 0.9 })
+  );
+  lotMesh.position.set(lotPos.x, terrainHeightAt(lotPos.x, lotPos.z) + 0.04, lotPos.z);
+  lotMesh.rotation.y = PIER_ANGLE;
+  lotMesh.receiveShadow = true;
+  villageGroup.add(lotMesh);
+  addBarracks(28, -74, 28, 10, 6, 0.25, false);
+  addBarracks(-64, -76, 36, 10, 5.8, -0.35, false);
+  addBarracks(-58, -104, 34, 8.5, 4.6, -0.35, true);
+  addBarracks(58, -108, 22, 9, 5.2, 0.1, true);
+  addBarracks(-2, -124, 30, 10.5, 6.2, -0.3, false);
+  const flagPos = pierLocalToWorld(-3, -17);
+  const flagY = terrainHeightAt(flagPos.x, flagPos.z);
+  const pole = new THREE2.Mesh(
+    new THREE2.CylinderGeometry(0.08, 0.12, 9, 8),
+    new THREE2.MeshStandardMaterial({ color: 14870768, metalness: 0.8, roughness: 0.3 })
+  );
+  pole.position.set(flagPos.x, flagY + 4.5, flagPos.z);
+  pole.castShadow = true;
+  villageGroup.add(pole);
+  const flagWhite = new THREE2.Mesh(
+    new THREE2.BoxGeometry(2.2, 0.55, 0.06),
+    new THREE2.MeshStandardMaterial({ color: 16317180, roughness: 0.7 })
+  );
+  flagWhite.position.set(flagPos.x + 1.1, flagY + 8.6, flagPos.z);
+  villageGroup.add(flagWhite);
+  const flagRed = new THREE2.Mesh(
+    new THREE2.BoxGeometry(2.2, 0.55, 0.06),
+    new THREE2.MeshStandardMaterial({ color: 14427686, roughness: 0.7 })
+  );
+  flagRed.position.set(flagPos.x + 1.1, flagY + 8.05, flagPos.z);
+  villageGroup.add(flagRed);
+  const truckBodyMat = new THREE2.MeshStandardMaterial({ color: 4543286, roughness: 0.72 });
+  const cabMat = new THREE2.MeshStandardMaterial({ color: 3885102, roughness: 0.65 });
+  const wheelMat = new THREE2.MeshStandardMaterial({ color: 1711134, roughness: 0.9 });
+  for (let i = 0; i < 3; i++) {
+    const tPos = pierLocalToWorld(-36 + i * 9, -74);
+    const tGroup = new THREE2.Group();
+    tGroup.position.set(tPos.x, terrainHeightAt(tPos.x, tPos.z) + 0.1, tPos.z);
+    tGroup.rotation.y = PIER_ANGLE;
+    const bed = new THREE2.Mesh(new THREE2.BoxGeometry(2.3, 1.5, 4.4), truckBodyMat);
+    bed.position.set(0, 1.35, -0.7);
+    bed.castShadow = true;
+    tGroup.add(bed);
+    const cab = new THREE2.Mesh(new THREE2.BoxGeometry(2.1, 1.35, 1.8), cabMat);
+    cab.position.set(0, 1.2, 2.3);
+    cab.castShadow = true;
+    tGroup.add(cab);
+    const w1 = new THREE2.Mesh(new THREE2.CylinderGeometry(0.48, 0.48, 2.4, 10), wheelMat);
+    w1.rotation.z = Math.PI / 2;
+    w1.position.set(0, 0.48, 1.8);
+    tGroup.add(w1);
+    const w2 = new THREE2.Mesh(new THREE2.CylinderGeometry(0.48, 0.48, 2.4, 10), wheelMat);
+    w2.rotation.z = Math.PI / 2;
+    w2.position.set(0, 0.48, -1.6);
+    tGroup.add(w2);
+    villageGroup.add(tGroup);
+  }
+}
+function createForest(scene) {
+  const treePositions = [];
+  let seed = 42197;
+  const rand = () => {
+    seed = seed * 16807 % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let i = 0; i < 2400; i++) {
+    const x = -390 + rand() * 780;
+    const z = -370 + rand() * 760;
+    const d = signedDistanceToLake(x, z);
+    if (d < 4.5) continue;
+    if (x > -120 && x < 28 && z > -245 && z < -95) {
+      if (d > 8 || x > -42 && x < 12 && z > -185 && z < -118) continue;
+    }
+    const onIslet = Math.hypot(x - LAKE_ISLET.x, z - LAKE_ISLET.z) < LAKE_ISLET.radius - 1.5;
+    if (!onIslet && d > 135 && rand() > 0.35) continue;
+    const y = terrainHeightAt(x, z);
+    treePositions.push({
+      x,
+      y,
+      z,
+      scale: 0.78 + rand() * 0.55,
+      tint: rand()
+    });
+  }
+  const count = treePositions.length;
+  const trunkGeo = new THREE2.CylinderGeometry(0.28, 0.48, 5.2, 6);
+  trunkGeo.translate(0, 2.6, 0);
+  const trunkMat = new THREE2.MeshStandardMaterial({ color: 5191719, roughness: 0.94 });
+  const lowerCanopyGeo = new THREE2.ConeGeometry(2.8, 6.2, 7);
+  lowerCanopyGeo.translate(0, 6.4, 0);
+  const upperCanopyGeo = new THREE2.ConeGeometry(2.1, 5.4, 7);
+  upperCanopyGeo.translate(0, 9.6, 0);
+  const foliageMat = new THREE2.MeshStandardMaterial({
+    color: 16777215,
+    roughness: 0.88
+  });
+  const trunks = new THREE2.InstancedMesh(trunkGeo, trunkMat, count);
+  const lowerCanopies = new THREE2.InstancedMesh(lowerCanopyGeo, foliageMat, count);
+  const upperCanopies = new THREE2.InstancedMesh(upperCanopyGeo, foliageMat, count);
+  trunks.castShadow = true;
+  lowerCanopies.castShadow = true;
+  upperCanopies.castShadow = true;
+  lowerCanopies.receiveShadow = true;
+  const dummy = new THREE2.Object3D();
+  const color = new THREE2.Color();
+  for (let i = 0; i < count; i++) {
+    const t = treePositions[i];
+    dummy.position.set(t.x, t.y - 0.25, t.z);
+    dummy.rotation.set(0, t.tint * Math.PI * 2, 0);
+    dummy.scale.set(t.scale, t.scale * (0.92 + t.tint * 0.22), t.scale);
+    dummy.updateMatrix();
+    trunks.setMatrixAt(i, dummy.matrix);
+    lowerCanopies.setMatrixAt(i, dummy.matrix);
+    upperCanopies.setMatrixAt(i, dummy.matrix);
+    color.setHSL(0.27 + (t.tint - 0.5) * 0.05, 0.38 + t.tint * 0.14, 0.2 + t.tint * 0.11);
+    lowerCanopies.setColorAt(i, color);
+    color.offsetHSL(0.01, 0.02, 0.03);
+    upperCanopies.setColorAt(i, color);
+  }
+  trunks.computeBoundingSphere();
+  lowerCanopies.computeBoundingSphere();
+  upperCanopies.computeBoundingSphere();
+  scene.add(trunks, lowerCanopies, upperCanopies);
+}
+function createReedPatches(scene) {
+  const stalkCount = REED_SHALLOWS.length * 46;
+  const stalkGeo = new THREE2.CylinderGeometry(0.04, 0.07, 2.3, 5);
+  stalkGeo.translate(0, 1, 0);
+  const stalkMat = new THREE2.MeshStandardMaterial({ color: 16777215, roughness: 0.85 });
+  const reeds = new THREE2.InstancedMesh(stalkGeo, stalkMat, stalkCount);
+  const shoalGeo = new THREE2.CircleGeometry(1, 20);
+  shoalGeo.rotateX(-Math.PI / 2);
+  const shoalMat = new THREE2.MeshStandardMaterial({
+    color: 8878930,
+    roughness: 0.9,
+    transparent: true,
+    opacity: 0.42,
+    depthWrite: false
+  });
+  let idx = 0;
+  const dummy = new THREE2.Object3D();
+  const color = new THREE2.Color();
+  REED_SHALLOWS.forEach((patch, pIdx) => {
+    const shoalDisk = new THREE2.Mesh(shoalGeo, shoalMat);
+    shoalDisk.position.set(patch.x, 0.03, patch.z);
+    shoalDisk.scale.setScalar(patch.radius);
+    scene.add(shoalDisk);
+    for (let k = 0; k < 46; k++) {
+      const angle = (k * 2.399 + pIdx) % (Math.PI * 2);
+      const r = Math.sqrt((k + 0.5) / 46) * (patch.radius * 0.88);
+      const sx = patch.x + Math.cos(angle) * r;
+      const sz = patch.z + Math.sin(angle) * r;
+      dummy.position.set(sx, -0.35, sz);
+      dummy.rotation.set((k % 5 - 2) * 0.08, angle, (k % 3 - 1) * 0.08);
+      const s = 0.75 + k * 13 % 10 * 0.05;
+      dummy.scale.set(s, s, s);
+      dummy.updateMatrix();
+      reeds.setMatrixAt(idx, dummy.matrix);
+      color.setHex(k % 4 === 0 ? 10194002 : 6059320);
+      reeds.setColorAt(idx, color);
+      idx++;
+    }
+  });
+  reeds.computeBoundingSphere();
+  scene.add(reeds);
+}
+function createBuoyModel(lightingRig, withPointLight) {
+  const group = new THREE2.Group();
+  const floatMat = new THREE2.MeshStandardMaterial({
+    color: 16436245,
+    roughness: 0.35,
+    metalness: 0.15
+  });
+  const floatMesh = new THREE2.Mesh(new THREE2.CylinderGeometry(1.5, 1.75, 1.3, 14), floatMat);
+  floatMesh.position.y = 0.35;
+  floatMesh.castShadow = true;
+  group.add(floatMesh);
+  const collar = new THREE2.Mesh(
+    new THREE2.CylinderGeometry(1.85, 1.9, 0.32, 14),
+    new THREE2.MeshStandardMaterial({ color: 1976635, roughness: 0.6, metalness: 0.4 })
+  );
+  collar.position.y = 0.08;
+  group.add(collar);
+  const mast = new THREE2.Mesh(
+    new THREE2.CylinderGeometry(0.16, 0.32, 2.4, 8),
+    new THREE2.MeshStandardMaterial({ color: 3359061, roughness: 0.4, metalness: 0.7 })
+  );
+  mast.position.y = 2;
+  mast.castShadow = true;
+  group.add(mast);
+  const beaconMat = new THREE2.MeshStandardMaterial({
+    color: 16707722,
+    emissive: 16096779,
+    emissiveIntensity: 0.35,
+    roughness: 0.2
+  });
+  const beacon = new THREE2.Mesh(new THREE2.SphereGeometry(0.44, 12, 10), beaconMat);
+  beacon.position.y = 3.35;
+  group.add(beacon);
+  lightingRig.duskEmissives.push({ material: beaconMat, baseIntensity: 3.8 });
+  let pointLight = null;
+  if (withPointLight) {
+    pointLight = new THREE2.PointLight(16498468, 0, 26, 1.8);
+    pointLight.position.y = 3.5;
+    group.add(pointLight);
+    lightingRig.pierLights.push(pointLight);
+  }
+  const arrowGroup = new THREE2.Group();
+  arrowGroup.position.y = 4.6;
+  const arrowMat = new THREE2.MeshStandardMaterial({
+    color: 16638023,
+    emissive: 16096779,
+    emissiveIntensity: 0.5,
+    roughness: 0.3
+  });
+  const shaft = new THREE2.Mesh(new THREE2.BoxGeometry(0.45, 0.35, 1.7), arrowMat);
+  shaft.position.z = -0.3;
+  arrowGroup.add(shaft);
+  const head = new THREE2.Mesh(new THREE2.ConeGeometry(0.72, 1.25, 4), arrowMat);
+  head.rotation.x = Math.PI / 2;
+  head.rotation.y = Math.PI / 4;
+  head.position.z = 0.95;
+  arrowGroup.add(head);
+  group.add(arrowGroup);
+  return { group, floatMesh, beaconMat, arrowGroup, pointLight };
+}
+function createDriftingLog() {
+  const logGroup = new THREE2.Group();
+  const barkMat = new THREE2.MeshStandardMaterial({ color: 6044968, roughness: 0.92 });
+  const cutMat = new THREE2.MeshStandardMaterial({ color: 12163437, roughness: 0.85 });
+  const trunk = new THREE2.Mesh(new THREE2.CylinderGeometry(0.48, 0.56, 6.2, 8), barkMat);
+  trunk.rotation.z = Math.PI / 2;
+  trunk.position.y = 0.18;
+  trunk.castShadow = true;
+  logGroup.add(trunk);
+  const endL = new THREE2.Mesh(new THREE2.CircleGeometry(0.48, 8), cutMat);
+  endL.rotation.y = -Math.PI / 2;
+  endL.position.set(-3.11, 0.18, 0);
+  logGroup.add(endL);
+  const branch = new THREE2.Mesh(new THREE2.CylinderGeometry(0.14, 0.22, 1.8, 6), barkMat);
+  branch.position.set(1.1, 0.55, 0.35);
+  branch.rotation.set(0.5, 0, -0.6);
+  logGroup.add(branch);
+  return logGroup;
+}
+function createOilHazardGroup(textures) {
+  const g = new THREE2.Group();
+  const slick = new THREE2.Mesh(
+    new THREE2.CircleGeometry(10.5, 24),
+    new THREE2.MeshStandardMaterial({
+      map: textures.oilSlick,
+      transparent: true,
+      roughness: 0.12,
+      metalness: 0.65,
+      depthWrite: false
+    })
+  );
+  slick.rotation.x = -Math.PI / 2;
+  slick.position.y = 0.05;
+  g.add(slick);
+  const barrelMat = new THREE2.MeshStandardMaterial({
+    color: 12131356,
+    roughness: 0.5,
+    metalness: 0.45
+  });
+  const stripeMat = new THREE2.MeshStandardMaterial({ color: 16436245, roughness: 0.45 });
+  for (let i = 0; i < 2; i++) {
+    const bGroup = new THREE2.Group();
+    const drum = new THREE2.Mesh(new THREE2.CylinderGeometry(0.55, 0.55, 1.35, 10), barrelMat);
+    drum.castShadow = true;
+    bGroup.add(drum);
+    const band = new THREE2.Mesh(new THREE2.CylinderGeometry(0.57, 0.57, 0.22, 10), stripeMat);
+    bGroup.add(band);
+    bGroup.rotation.z = Math.PI * 0.42;
+    bGroup.rotation.y = i * 1.9;
+    bGroup.position.set((i === 0 ? -1 : 1) * 1.8, 0.15, (i === 0 ? 1 : -1) * 1.4);
+    g.add(bGroup);
+  }
+  return g;
+}
+function createHelicopterModel(shadowTexture) {
+  const group = new THREE2.Group();
+  const bodyGroup = new THREE2.Group();
+  group.add(bodyGroup);
+  const camoMat = new THREE2.MeshStandardMaterial({ color: 4148532, roughness: 0.65, metalness: 0.2 });
+  const darkMat = new THREE2.MeshStandardMaterial({ color: 1975336, roughness: 0.5, metalness: 0.6 });
+  const glassMat = new THREE2.MeshPhysicalMaterial({
+    color: 9098485,
+    roughness: 0.12,
+    metalness: 0.1,
+    transparent: true,
+    opacity: 0.65
+  });
+  const cabin = new THREE2.Mesh(new THREE2.BoxGeometry(2.6, 2.2, 6.2), camoMat);
+  cabin.castShadow = true;
+  bodyGroup.add(cabin);
+  const nose = new THREE2.Mesh(new THREE2.BoxGeometry(2.2, 1.7, 2), glassMat);
+  nose.position.set(0, -0.1, 3.8);
+  nose.rotation.x = 0.25;
+  bodyGroup.add(nose);
+  const boom = new THREE2.Mesh(new THREE2.BoxGeometry(0.75, 0.85, 6.4), camoMat);
+  boom.position.set(0, 0.35, -6);
+  boom.castShadow = true;
+  bodyGroup.add(boom);
+  const fin = new THREE2.Mesh(new THREE2.BoxGeometry(0.24, 1.8, 1.3), camoMat);
+  fin.position.set(0, 1.15, -8.8);
+  fin.rotation.x = -0.3;
+  bodyGroup.add(fin);
+  for (const sx of [-1.35, 1.35]) {
+    const skid = new THREE2.Mesh(new THREE2.CylinderGeometry(0.09, 0.09, 5.6, 8), darkMat);
+    skid.rotation.x = Math.PI / 2;
+    skid.position.set(sx, -1.65, 0.4);
+    bodyGroup.add(skid);
+    for (const sz of [-1.2, 1.8]) {
+      const strut = new THREE2.Mesh(new THREE2.CylinderGeometry(0.07, 0.07, 0.85, 6), darkMat);
+      strut.position.set(sx * 0.85, -1.3, sz);
+      strut.rotation.z = sx > 0 ? -0.35 : 0.35;
+      bodyGroup.add(strut);
+    }
+  }
+  const mainRotor = new THREE2.Group();
+  mainRotor.position.set(0, 1.55, 0.2);
+  const hub = new THREE2.Mesh(new THREE2.CylinderGeometry(0.28, 0.32, 0.55, 10), darkMat);
+  mainRotor.add(hub);
+  const blade1 = new THREE2.Mesh(new THREE2.BoxGeometry(11.5, 0.08, 0.42), darkMat);
+  blade1.position.y = 0.2;
+  blade1.castShadow = true;
+  mainRotor.add(blade1);
+  const blade2 = new THREE2.Mesh(new THREE2.BoxGeometry(0.42, 0.08, 11.5), darkMat);
+  blade2.position.y = 0.2;
+  blade2.castShadow = true;
+  mainRotor.add(blade2);
+  bodyGroup.add(mainRotor);
+  const tailRotor = new THREE2.Group();
+  tailRotor.position.set(0.45, 1.3, -8.9);
+  const tBlade = new THREE2.Mesh(new THREE2.BoxGeometry(0.08, 2.2, 0.24), darkMat);
+  tailRotor.add(tBlade);
+  bodyGroup.add(tailRotor);
+  const navBulb = new THREE2.Mesh(
+    new THREE2.SphereGeometry(0.22, 8, 8),
+    new THREE2.MeshStandardMaterial({ color: 16707722, emissive: 16096779, emissiveIntensity: 2.5 })
+  );
+  navBulb.position.set(0, -1.18, 0.5);
+  bodyGroup.add(navBulb);
+  const searchPod = new THREE2.Mesh(new THREE2.CylinderGeometry(0.24, 0.3, 0.45, 10), darkMat);
+  searchPod.rotation.x = Math.PI * 0.72;
+  searchPod.position.set(0, -1.18, 3.2);
+  bodyGroup.add(searchPod);
+  const searchTarget = new THREE2.Object3D();
+  searchTarget.position.set(0, -28, 10);
+  group.add(searchTarget);
+  const searchLight = new THREE2.SpotLight(16774354, 0, 120, Math.PI / 7, 0.65, 1.1);
+  searchLight.position.set(0, -1.35, 3.3);
+  searchLight.target = searchTarget;
+  group.add(searchLight);
+  const coneHeight = 32;
+  const coneGeo = new THREE2.ConeGeometry(8.8, coneHeight, 18, 1, true);
+  coneGeo.translate(0, -coneHeight / 2, 0);
+  coneGeo.rotateX(-Math.PI / 2);
+  const searchConeMat = new THREE2.MeshBasicMaterial({
+    color: 16708551,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    side: THREE2.DoubleSide,
+    blending: THREE2.AdditiveBlending
+  });
+  const searchCone = new THREE2.Mesh(coneGeo, searchConeMat);
+  searchCone.position.set(0, -1.35, 3.3);
+  searchCone.visible = false;
+  group.add(searchCone);
+  const shadowDisc = new THREE2.Mesh(
+    new THREE2.PlaneGeometry(14, 18),
+    new THREE2.MeshBasicMaterial({
+      map: shadowTexture ?? null,
+      color: 329743,
+      transparent: true,
+      opacity: shadowTexture ? 0.52 : 0.25,
+      depthWrite: false
+    })
+  );
+  shadowDisc.rotation.x = -Math.PI / 2;
+  shadowDisc.position.set(0, -28, 0);
+  group.add(shadowDisc);
+  return {
+    group,
+    bodyGroup,
+    mainRotor,
+    tailRotor,
+    searchLight,
+    searchTarget,
+    searchCone,
+    searchConeMat,
+    shadowDisc
+  };
+}
+function createTransportPlaneModel() {
+  const group = new THREE2.Group();
+  const bodyGroup = new THREE2.Group();
+  group.add(bodyGroup);
+  const hullMat = new THREE2.MeshStandardMaterial({ color: 5660759, roughness: 0.62, metalness: 0.25 });
+  const accentMat = new THREE2.MeshStandardMaterial({ color: 3094066, roughness: 0.55, metalness: 0.45 });
+  const glassMat = new THREE2.MeshStandardMaterial({ color: 1976635, roughness: 0.2, metalness: 0.5 });
+  const fuselage = new THREE2.Mesh(new THREE2.CylinderGeometry(1.4, 1.45, 11.5, 12), hullMat);
+  fuselage.rotation.x = Math.PI / 2;
+  fuselage.castShadow = true;
+  bodyGroup.add(fuselage);
+  const nose = new THREE2.Mesh(new THREE2.ConeGeometry(1.4, 3.2, 12), hullMat);
+  nose.rotation.x = Math.PI / 2;
+  nose.position.z = 7.35;
+  nose.castShadow = true;
+  bodyGroup.add(nose);
+  const cockpit = new THREE2.Mesh(new THREE2.BoxGeometry(1.5, 0.75, 1.8), glassMat);
+  cockpit.position.set(0, 0.85, 5.4);
+  bodyGroup.add(cockpit);
+  const wing = new THREE2.Mesh(new THREE2.BoxGeometry(17.5, 0.32, 2.8), hullMat);
+  wing.position.set(0, 1.25, 0.8);
+  wing.castShadow = true;
+  bodyGroup.add(wing);
+  const tailFin = new THREE2.Mesh(new THREE2.BoxGeometry(0.32, 3.2, 2.2), hullMat);
+  tailFin.position.set(0, 2.2, -5.2);
+  tailFin.rotation.x = -0.22;
+  bodyGroup.add(tailFin);
+  const hStab = new THREE2.Mesh(new THREE2.BoxGeometry(6.2, 0.22, 1.4), hullMat);
+  hStab.position.set(0, 3.5, -5.7);
+  bodyGroup.add(hStab);
+  const makeProp = (xOffset) => {
+    const nacelle = new THREE2.Mesh(new THREE2.CylinderGeometry(0.45, 0.48, 2.4, 10), accentMat);
+    nacelle.rotation.x = Math.PI / 2;
+    nacelle.position.set(xOffset, 0.95, 1.8);
+    bodyGroup.add(nacelle);
+    const prop = new THREE2.Mesh(new THREE2.BoxGeometry(2.6, 0.22, 0.1), accentMat);
+    prop.position.set(xOffset, 0.95, 3.08);
+    bodyGroup.add(prop);
+    return prop;
+  };
+  const propLeft = makeProp(-3.8);
+  const propRight = makeProp(3.8);
+  return { group, bodyGroup, propLeft, propRight };
+}
+function createParatrooperModel() {
+  const group = new THREE2.Group();
+  const soldierGroup = createCharacterModel(4939067, 3556392).group;
+  group.add(soldierGroup);
+  const chuteGroup = new THREE2.Group();
+  chuteGroup.position.y = 4.6;
+  const canopy = new THREE2.Mesh(
+    new THREE2.SphereGeometry(2.3, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52),
+    new THREE2.MeshStandardMaterial({
+      color: 15857145,
+      roughness: 0.78,
+      side: THREE2.DoubleSide
+    })
+  );
+  canopy.castShadow = true;
+  chuteGroup.add(canopy);
+  const stripe = new THREE2.Mesh(
+    new THREE2.SphereGeometry(2.33, 14, 6, 0, Math.PI * 2, Math.PI * 0.25, Math.PI * 0.14),
+    new THREE2.MeshStandardMaterial({ color: 16347926, roughness: 0.72, side: THREE2.DoubleSide })
+  );
+  chuteGroup.add(stripe);
+  const lineMat = new THREE2.MeshBasicMaterial({ color: 13358561 });
+  const offsets = [
+    [-1.4, -1.4],
+    [1.4, -1.4],
+    [-1.4, 1.4],
+    [1.4, 1.4]
+  ];
+  for (const [ox, oz] of offsets) {
+    const lineGeo = new THREE2.BufferGeometry().setFromPoints([
+      new THREE2.Vector3(ox, 0, oz),
+      new THREE2.Vector3(0, -3.2, 0)
+    ]);
+    chuteGroup.add(new THREE2.Line(lineGeo, lineMat));
+  }
+  group.add(chuteGroup);
+  const beaconMat = new THREE2.MeshStandardMaterial({
+    color: 16772565,
+    emissive: 16347926,
+    emissiveIntensity: 0,
+    roughness: 0.2
+  });
+  const beaconMesh = new THREE2.Mesh(new THREE2.SphereGeometry(0.28, 8, 8), beaconMat);
+  beaconMesh.position.set(0, 1.45, 0.35);
+  soldierGroup.add(beaconMesh);
+  const beaconLight = new THREE2.PointLight(16347926, 0, 22, 1.8);
+  beaconLight.position.set(0, 1.8, 0);
+  soldierGroup.add(beaconLight);
+  return { group, chuteGroup, soldierGroup, beaconMat, beaconLight };
+}
+
+// src/game/textures.ts
+import * as THREE3 from "three";
+function makeCanvas(w, h) {
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  return [canvas, ctx];
+}
+function createProceduralTextures(maxAnisotropy) {
+  const [woodCanvas, wctx] = makeCanvas(512, 512);
+  wctx.fillStyle = "#8b6e52";
+  wctx.fillRect(0, 0, 512, 512);
+  const plankCount = 12;
+  const plankH = 512 / plankCount;
+  for (let i = 0; i < plankCount; i++) {
+    const shade = (i % 3 === 0 ? -12 : i % 2 === 0 ? 8 : 0) + i * 37 % 15 - 7;
+    const r = Math.min(255, Math.max(0, 140 + shade));
+    const g = Math.min(255, Math.max(0, 112 + shade));
+    const b = Math.min(255, Math.max(0, 82 + shade));
+    wctx.fillStyle = `rgb(${r},${g},${b})`;
+    wctx.fillRect(0, i * plankH + 2, 512, plankH - 3);
+    wctx.strokeStyle = "rgba(48, 34, 22, 0.22)";
+    wctx.lineWidth = 1.5;
+    for (let k = 0; k < 7; k++) {
+      const y = i * plankH + 5 + k * 7 % (plankH - 6);
+      wctx.beginPath();
+      wctx.moveTo(0, y);
+      wctx.bezierCurveTo(170, y + (k % 2 ? 2 : -2), 340, y + (k % 2 ? -2 : 2), 512, y);
+      wctx.stroke();
+    }
+    wctx.fillStyle = "#332417";
+    wctx.fillRect(0, i * plankH, 512, 2.5);
+  }
+  const woodPlank = new THREE3.CanvasTexture(woodCanvas);
+  woodPlank.wrapS = THREE3.RepeatWrapping;
+  woodPlank.wrapT = THREE3.RepeatWrapping;
+  woodPlank.repeat.set(2, 6);
+  woodPlank.colorSpace = THREE3.SRGBColorSpace;
+  woodPlank.anisotropy = maxAnisotropy;
+  const [terrCanvas, tctx] = makeCanvas(512, 512);
+  tctx.fillStyle = "#4e633b";
+  tctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 3600; i++) {
+    const x = i * 73 % 512;
+    const y = i * 137 % 512;
+    const size = 2 + i % 4;
+    tctx.fillStyle = i % 3 === 0 ? "rgba(105,124,74,0.28)" : i % 2 === 0 ? "rgba(54,72,38,0.28)" : "rgba(130,115,82,0.14)";
+    tctx.fillRect(x, y, size, size);
+  }
+  const terrainDetail = new THREE3.CanvasTexture(terrCanvas);
+  terrainDetail.wrapS = THREE3.RepeatWrapping;
+  terrainDetail.wrapT = THREE3.RepeatWrapping;
+  terrainDetail.repeat.set(28, 28);
+  terrainDetail.colorSpace = THREE3.SRGBColorSpace;
+  terrainDetail.anisotropy = maxAnisotropy;
+  const [wallCanvas, bctx] = makeCanvas(512, 256);
+  bctx.fillStyle = "#c8beaa";
+  bctx.fillRect(0, 0, 512, 256);
+  for (let i = 0; i < 1500; i++) {
+    bctx.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.06)" : "rgba(60,55,45,0.06)";
+    bctx.fillRect(i * 47 % 512, i * 89 % 256, 3, 3);
+  }
+  for (let row = 0; row < 2; row++) {
+    const wy = 40 + row * 105;
+    for (let col = 0; col < 8; col++) {
+      const wx = 22 + col * 61;
+      bctx.fillStyle = "#25313c";
+      bctx.fillRect(wx, wy, 34, 52);
+      bctx.strokeStyle = "#ece6d8";
+      bctx.lineWidth = 3;
+      bctx.strokeRect(wx, wy, 34, 52);
+      bctx.beginPath();
+      bctx.moveTo(wx + 17, wy);
+      bctx.lineTo(wx + 17, wy + 52);
+      bctx.stroke();
+    }
+  }
+  bctx.fillStyle = "#6f6b64";
+  bctx.fillRect(0, 224, 512, 32);
+  const barracksWall = new THREE3.CanvasTexture(wallCanvas);
+  barracksWall.wrapS = THREE3.RepeatWrapping;
+  barracksWall.wrapT = THREE3.ClampToEdgeWrapping;
+  barracksWall.colorSpace = THREE3.SRGBColorSpace;
+  barracksWall.anisotropy = maxAnisotropy;
+  const [roofCanvas, rctx] = makeCanvas(256, 256);
+  rctx.fillStyle = "#383d44";
+  rctx.fillRect(0, 0, 256, 256);
+  for (let x = 0; x < 256; x += 8) {
+    rctx.fillStyle = x % 16 === 0 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.16)";
+    rctx.fillRect(x, 0, 4, 256);
+  }
+  const roofCorrugated = new THREE3.CanvasTexture(roofCanvas);
+  roofCorrugated.wrapS = THREE3.RepeatWrapping;
+  roofCorrugated.wrapT = THREE3.RepeatWrapping;
+  roofCorrugated.repeat.set(4, 2);
+  roofCorrugated.colorSpace = THREE3.SRGBColorSpace;
+  roofCorrugated.anisotropy = maxAnisotropy;
+  const [aspCanvas, actx] = makeCanvas(256, 256);
+  actx.fillStyle = "#373b40";
+  actx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 1800; i++) {
+    actx.fillStyle = i % 2 ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.08)";
+    actx.fillRect(i * 31 % 256, i * 59 % 256, 2, 2);
+  }
+  actx.fillStyle = "rgba(226, 232, 240, 0.45)";
+  actx.fillRect(124, 20, 8, 84);
+  actx.fillRect(124, 148, 8, 84);
+  const asphalt = new THREE3.CanvasTexture(aspCanvas);
+  asphalt.wrapS = THREE3.RepeatWrapping;
+  asphalt.wrapT = THREE3.RepeatWrapping;
+  asphalt.repeat.set(1, 12);
+  asphalt.colorSpace = THREE3.SRGBColorSpace;
+  asphalt.anisotropy = maxAnisotropy;
+  const [partCanvas, pctx] = makeCanvas(128, 128);
+  const grad = pctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+  grad.addColorStop(0, "rgba(255,255,255,1)");
+  grad.addColorStop(0.45, "rgba(255,255,255,0.65)");
+  grad.addColorStop(1, "rgba(255,255,255,0)");
+  pctx.fillStyle = grad;
+  pctx.fillRect(0, 0, 128, 128);
+  const softParticle = new THREE3.CanvasTexture(partCanvas);
+  softParticle.colorSpace = THREE3.SRGBColorSpace;
+  const [oilCanvas, octx] = makeCanvas(256, 256);
+  const ograd = octx.createRadialGradient(128, 128, 10, 128, 128, 120);
+  ograd.addColorStop(0, "rgba(16, 18, 28, 0.92)");
+  ograd.addColorStop(0.55, "rgba(42, 36, 68, 0.78)");
+  ograd.addColorStop(0.8, "rgba(32, 82, 92, 0.45)");
+  ograd.addColorStop(1, "rgba(15, 23, 42, 0)");
+  octx.fillStyle = ograd;
+  octx.fillRect(0, 0, 256, 256);
+  const oilSlick = new THREE3.CanvasTexture(oilCanvas);
+  oilSlick.colorSpace = THREE3.SRGBColorSpace;
+  const [shadCanvas, sctx] = makeCanvas(128, 128);
+  const sgrad = sctx.createRadialGradient(64, 64, 8, 64, 64, 60);
+  sgrad.addColorStop(0, "rgba(0,0,0,0.55)");
+  sgrad.addColorStop(0.6, "rgba(0,0,0,0.22)");
+  sgrad.addColorStop(1, "rgba(0,0,0,0)");
+  sctx.fillStyle = sgrad;
+  sctx.fillRect(0, 0, 128, 128);
+  const contactShadow = new THREE3.CanvasTexture(shadCanvas);
+  contactShadow.colorSpace = THREE3.SRGBColorSpace;
+  return {
+    woodPlank,
+    terrainDetail,
+    barracksWall,
+    roofCorrugated,
+    asphalt,
+    softParticle,
+    oilSlick,
+    contactShadow,
+    dispose: () => {
+      woodPlank.dispose();
+      terrainDetail.dispose();
+      barracksWall.dispose();
+      roofCorrugated.dispose();
+      asphalt.dispose();
+      softParticle.dispose();
+      oilSlick.dispose();
+      contactShadow.dispose();
+    }
+  };
+}
+
+// src/game/engine.ts
+var _vec3 = new THREE4.Vector3();
+var _vec3B = new THREE4.Vector3();
+var _dummy = new THREE4.Object3D();
+var _color = new THREE4.Color();
+var BucierzGameEngine = class {
+  constructor(container, onHudUpdate) {
+    this.waterShaderUniforms = { uTime: { value: 0 } };
+    // Dynamic gameplay groups
+    this.regattaGroup = new THREE4.Group();
+    this.evacGroup = new THREE4.Group();
+    this.airSupportGroup = new THREE4.Group();
+    this.buoys = [];
+    this.logs = [];
+    this.pickupZones = [];
+    this.mortars = [];
+    this.aircraft = [];
+    this.paratroopers = [];
+    this.waterRipples = [];
+    this.windStreaks = [];
+    this.wakeNodes = [];
+    this.particles = [];
+    this.racers = [];
+    this.keys = /* @__PURE__ */ new Set();
+    this.touchInput = { x: 0, y: 0, action: false };
+    // Camera state
+    this.zoomDist = 44;
+    this.cam1Pos = new THREE4.Vector3(0, 40, -100);
+    this.cam1Look = new THREE4.Vector3(0, 0, -140);
+    this.cam2Pos = new THREE4.Vector3(0, 40, -100);
+    this.cam2Look = new THREE4.Vector3(0, 0, -140);
+    // Simulation state
+    this.config = {
+      mode: "regatta",
+      playerCount: 1,
+      lighting: "golden"
+    };
+    this.phase = "menu";
+    this.phaseTimer = 0;
+    this.introDuration = 4.6;
+    this.introTriggeredWhistle = false;
+    this.goBannerTimer = 0;
+    this.lastCountdownInt = 4;
+    this.elapsedTime = 0;
+    this.remainingTime = 180;
+    this.mortarSpawnTimer = 4.5;
+    this.aircraftSpawnTimer = 5.5;
+    this.supportHeliTimer = 15;
+    this.winnerId = null;
+    this.winnerName = "";
+    this.finishReason = "";
+    this.clock = new THREE4.Clock();
+    this.animFrameId = 0;
+    this.disposed = false;
+    this.hudEmitTimer = 0;
+    this.contextLost = false;
+    this.handleResize = () => {
+      if (this.disposed) return;
+      const w = this.container.clientWidth || window.innerWidth;
+      const h = this.container.clientHeight || window.innerHeight;
+      this.renderer.setSize(w, h);
+      this.camera1.aspect = w / h;
+      this.camera1.updateProjectionMatrix();
+    };
+    this.handleKeyDown = (e) => {
+      this.keys.add(e.code);
+      if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) {
+        if (this.phase !== "menu") e.preventDefault();
+      }
+      if (this.phase === "intro" && (e.code === "Space" || e.code === "Enter" || e.code === "NumpadEnter")) {
+        this.skipIntro();
+        return;
+      }
+      if (e.code === "Equal" || e.code === "NumpadAdd") {
+        this.zoomDist = Math.max(22, this.zoomDist - 4);
+      } else if (e.code === "Minus" || e.code === "NumpadSubtract") {
+        this.zoomDist = Math.min(82, this.zoomDist + 4);
+      } else if (e.code === "KeyM" && this.phase !== "menu") {
+        this.toggleMute();
+      }
+    };
+    this.handleKeyUp = (e) => {
+      this.keys.delete(e.code);
+    };
+    this.handleWheel = (e) => {
+      this.zoomDist = THREE4.MathUtils.clamp(this.zoomDist + e.deltaY * 0.025, 22, 82);
+    };
+    this.handleContextLost = (e) => {
+      e.preventDefault();
+      this.contextLost = true;
+    };
+    this.handleContextRestored = () => {
+      this.contextLost = false;
+    };
+    this.tick = () => {
+      if (this.disposed) return;
+      const dt = Math.min(0.05, this.clock.getDelta());
+      const elapsed = this.clock.getElapsedTime();
+      this.waterShaderUniforms.uTime.value = elapsed;
+      if (!this.contextLost) {
+        this.updateSimulation(dt, elapsed);
+        this.renderFrame();
+      }
+      if (this.isSoftwareGl) {
+        this.afterDraw(this.tick);
+      } else {
+        this.animFrameId = requestAnimationFrame(this.tick);
+      }
+    };
+    this.container = container;
+    this.onHudUpdate = onHudUpdate;
+    this.audio = new GameAudioEngine();
+    this.isSoftwareGl = (() => {
+      const probe = document.createElement("canvas").getContext("webgl2");
+      if (!probe) return true;
+      const ext = probe.getExtension("WEBGL_debug_renderer_info");
+      const param = ext ? ext.UNMASKED_RENDERER_WEBGL : probe.RENDERER;
+      const gpu = String(probe.getParameter(param));
+      probe.getExtension("WEBGL_lose_context")?.loseContext();
+      return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+    })();
+    this.renderer = new THREE4.WebGLRenderer({
+      antialias: !this.isSoftwareGl,
+      powerPreference: "high-performance"
+    });
+    this.renderer.outputColorSpace = THREE4.SRGBColorSpace;
+    this.renderer.toneMapping = THREE4.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = !this.isSoftwareGl;
+    this.renderer.shadowMap.type = THREE4.PCFSoftShadowMap;
+    const w = container.clientWidth || window.innerWidth;
+    const h = container.clientHeight || window.innerHeight;
+    this.renderer.setSize(w, h);
+    this.renderer.domElement.style.display = "block";
+    this.renderer.domElement.style.width = "100%";
+    this.renderer.domElement.style.height = "100%";
+    this.renderer.domElement.style.touchAction = "none";
+    container.appendChild(this.renderer.domElement);
+    this.scene = new THREE4.Scene();
+    this.camera1 = new THREE4.PerspectiveCamera(40, w / h, 0.8, 1200);
+    this.camera2 = new THREE4.PerspectiveCamera(40, w / h, 0.8, 1200);
+    const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
+    this.textures = createProceduralTextures(maxAniso);
+    this.lightingRig = createLightingRig(this.scene, this.renderer, this.isSoftwareGl);
+    this.buildEnvironment();
+    this.buildParticlePools();
+    this.scene.add(this.regattaGroup);
+    this.scene.add(this.evacGroup);
+    this.scene.add(this.airSupportGroup);
+    this.setupRacers(1);
+    this.lightingRig.applyPreset(this.config.lighting);
+    if (!this.isSoftwareGl) {
+      this.renderer.compile(this.scene, this.camera1);
+    }
+    this.bindEvents();
+    this.clock.start();
+    this.tick();
+  }
+  buildEnvironment() {
+    const size = 900;
+    const segs = 170;
+    const terrainGeo = new THREE4.PlaneGeometry(size, size, segs, segs);
+    terrainGeo.rotateX(-Math.PI / 2);
+    const posAttr = terrainGeo.attributes.position;
+    const colors = new Float32Array(posAttr.count * 3);
+    const cSand = new THREE4.Color(14007431);
+    const cGrass = new THREE4.Color(5598013);
+    const cForest = new THREE4.Color(3096613);
+    const cSilt = new THREE4.Color(2043944);
+    const cTemp = new THREE4.Color();
+    for (let i = 0; i < posAttr.count; i++) {
+      const x = posAttr.getX(i);
+      const z = posAttr.getZ(i);
+      const y = terrainHeightAt(x, z);
+      posAttr.setY(i, y);
+      const d = signedDistanceToLake(x, z);
+      const { u, v } = worldToPierLocal(x, z);
+      const onOlesznoBeach = Math.abs(u) < 34 && v > -18 && v < 4;
+      if (d < -1.5) {
+        cTemp.copy(cSilt).lerp(cSand, Math.max(0, 1 + d / 3.5));
+      } else if (d < 3.8 || onOlesznoBeach) {
+        const t = onOlesznoBeach ? 0.15 : Math.max(0, (d - 1.5) / 2.5);
+        cTemp.copy(cSand).lerp(cGrass, t * 0.65);
+      } else if (d < 18) {
+        cTemp.copy(cGrass).lerp(cForest, (d - 3.8) / 14.2);
+      } else {
+        cTemp.copy(cForest);
+      }
+      colors[i * 3] = cTemp.r;
+      colors[i * 3 + 1] = cTemp.g;
+      colors[i * 3 + 2] = cTemp.b;
+    }
+    terrainGeo.setAttribute("color", new THREE4.BufferAttribute(colors, 3));
+    terrainGeo.computeVertexNormals();
+    const terrainMat = new THREE4.MeshStandardMaterial({
+      vertexColors: true,
+      map: this.textures.terrainDetail,
+      roughness: 0.92,
+      metalness: 0.02
+    });
+    const terrainMesh = new THREE4.Mesh(terrainGeo, terrainMat);
+    terrainMesh.receiveShadow = true;
+    this.scene.add(terrainMesh);
+    const waterGeo = new THREE4.PlaneGeometry(760, 760, 128, 128);
+    waterGeo.rotateX(-Math.PI / 2);
+    const wPos = waterGeo.attributes.position;
+    const wColors = new Float32Array(wPos.count * 3);
+    const cDeep = new THREE4.Color(1259588);
+    const cShallow = new THREE4.Color(2975844);
+    for (let i = 0; i < wPos.count; i++) {
+      const wx = wPos.getX(i);
+      const wz = wPos.getZ(i);
+      const d = signedDistanceToLake(wx, wz);
+      const shallowFactor = d < 0 ? Math.max(0, 1 - -d / 14) : 1;
+      cTemp.copy(cDeep).lerp(cShallow, shallowFactor * 0.78);
+      wColors[i * 3] = cTemp.r;
+      wColors[i * 3 + 1] = cTemp.g;
+      wColors[i * 3 + 2] = cTemp.b;
+    }
+    waterGeo.setAttribute("color", new THREE4.BufferAttribute(wColors, 3));
+    this.waterMaterial = new THREE4.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.14,
+      metalness: 0.55,
+      envMapIntensity: 1.15
+    });
+    this.waterMaterial.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = this.waterShaderUniforms.uTime;
+      shader.vertexShader = "uniform float uTime;\nvarying vec3 vWorldPos;\n" + shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+          vec4 wp = modelMatrix * vec4(transformed, 1.0);
+          float wave = sin(wp.x * 0.19 + uTime * 2.1) * 0.075
+                     + cos(wp.z * 0.23 - uTime * 1.7) * 0.065
+                     + sin((wp.x + wp.z) * 0.42 + uTime * 3.1) * 0.035;
+          transformed.y += wave;
+          vWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`
+      );
+      shader.fragmentShader = "uniform float uTime;\nvarying vec3 vWorldPos;\n" + shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+          float ripple = sin(vWorldPos.x * 0.65 + uTime * 2.4) * cos(vWorldPos.z * 0.72 - uTime * 2.0);
+          diffuseColor.rgb += vec3(0.025, 0.045, 0.05) * ripple;`
+      );
+    };
+    const waterMesh = new THREE4.Mesh(waterGeo, this.waterMaterial);
+    waterMesh.position.y = 0;
+    waterMesh.receiveShadow = true;
+    this.scene.add(waterMesh);
+    const pier = createOlesznoPier(this.textures, this.lightingRig);
+    this.scene.add(pier);
+    createOlesznoVillage(this.scene, this.textures);
+    createForest(this.scene);
+    createReedPatches(this.scene);
+    this.dockTargetRing = new THREE4.Mesh(
+      new THREE4.RingGeometry(8.5, 10.2, 36),
+      new THREE4.MeshBasicMaterial({
+        color: 1096065,
+        side: THREE4.DoubleSide,
+        transparent: true,
+        opacity: 0.65
+      })
+    );
+    this.dockTargetRing.rotation.x = -Math.PI / 2;
+    this.dockTargetRing.position.set(UNLOAD_DOCK_CENTER.x, 0.14, UNLOAD_DOCK_CENTER.z);
+    this.dockTargetRing.visible = false;
+    this.scene.add(this.dockTargetRing);
+    const streakGeo = new THREE4.PlaneGeometry(11, 0.38);
+    streakGeo.rotateX(-Math.PI / 2);
+    for (let i = 0; i < 16; i++) {
+      const mat = new THREE4.MeshBasicMaterial({
+        color: 14870768,
+        transparent: true,
+        opacity: 0.28,
+        depthWrite: false
+      });
+      const mesh = new THREE4.Mesh(streakGeo, mat);
+      mesh.position.set(
+        CROSSWIND_ZONE.minX + i * 19 % 90,
+        0.22 + i % 3 * 0.25,
+        CROSSWIND_ZONE.minZ + i * 13 % 70
+      );
+      mesh.rotation.y = -0.15;
+      this.regattaGroup.add(mesh);
+      this.windStreaks.push(mesh);
+    }
+  }
+  buildParticlePools() {
+    const wakeGeo = new THREE4.PlaneGeometry(1.4, 1.4);
+    wakeGeo.rotateX(-Math.PI / 2);
+    const wakeMat = new THREE4.MeshBasicMaterial({
+      map: this.textures.softParticle,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+      color: 16317180
+    });
+    this.wakeInstanced = new THREE4.InstancedMesh(wakeGeo, wakeMat, 280);
+    this.wakeInstanced.frustumCulled = false;
+    this.wakeInstanced.count = 0;
+    this.scene.add(this.wakeInstanced);
+    const partGeo = new THREE4.IcosahedronGeometry(0.65, 1);
+    const partMat = new THREE4.MeshStandardMaterial({
+      color: 16777215,
+      roughness: 0.9,
+      transparent: true,
+      opacity: 0.78
+    });
+    this.particleInstanced = new THREE4.InstancedMesh(partGeo, partMat, 320);
+    this.particleInstanced.frustumCulled = false;
+    this.particleInstanced.count = 0;
+    this.scene.add(this.particleInstanced);
+  }
+  setupRacers(playerCount) {
+    for (const r of this.racers) {
+      this.scene.remove(r.runnerHandle.group);
+      this.scene.remove(r.boatHandle.group);
+    }
+    this.racers = [];
+    const defs = [
+      { id: 1, name: "Mjr [Gracz 1]", isBot: false, hull: 1981023, stripe: 3718648, hex: "#38bdf8" },
+      {
+        id: 2,
+        name: playerCount === 2 ? "Gracz 2" : "Bot (Komandor)",
+        isBot: playerCount === 1,
+        hull: 4988196,
+        stripe: 16347926,
+        hex: "#f97316"
+      }
+    ];
+    defs.forEach((def) => {
+      const spawn = def.id === 1 ? RUNNER_SPAWNS.p1 : RUNNER_SPAWNS.p2;
+      const slip = def.id === 1 ? BOAT_SLIPS.p1 : BOAT_SLIPS.p2;
+      const isMajor = def.id === 1;
+      const runnerHandle = createCharacterModel(
+        def.stripe,
+        def.id === 1 ? 805486 : 8138002,
+        isMajor
+      );
+      runnerHandle.group.position.set(spawn.x, PIER_DECK_Y, spawn.z);
+      runnerHandle.group.rotation.y = PIER_ANGLE;
+      this.scene.add(runnerHandle.group);
+      const boatHandle = createMotorboatModel(def.hull, def.stripe, this.lightingRig, isMajor);
+      boatHandle.group.position.set(slip.x, 0, slip.z);
+      boatHandle.group.rotation.y = slip.heading;
+      this.scene.add(boatHandle.group);
+      this.racers.push({
+        id: def.id,
+        name: def.name,
+        isBot: def.isBot,
+        colorHex: def.hex,
+        stage: "foot",
+        footX: spawn.x,
+        footZ: spawn.z,
+        footHeading: PIER_ANGLE,
+        inWater: false,
+        stridePhase: 0,
+        boatX: slip.x,
+        boatZ: slip.z,
+        boatVx: 0,
+        boatVz: 0,
+        boatHeading: slip.heading,
+        boatRoll: 0,
+        boatPitch: 0,
+        throttle: 0,
+        boostLevel: 0,
+        buoysCleared: 0,
+        returningToDock: false,
+        finished: false,
+        finishTime: null,
+        carriedSoldiers: 0,
+        evacuatedTotal: 0,
+        pickupProgress: 0,
+        inCrosswind: false,
+        inShallows: false,
+        inSmoke: false,
+        oilPenaltyTimer: 0,
+        stunTimer: 0,
+        splashCooldown: 0,
+        cameraShake: 0,
+        runnerHandle,
+        boatHandle,
+        botPierStep: 0
+      });
+    });
+    const isDusk = this.config.lighting === "dusk";
+    for (const r of this.racers) {
+      r.boatHandle.headlight.intensity = isDusk ? 40 : 0;
+    }
+  }
+  clearModeEntities() {
+    this.regattaGroup.visible = false;
+    this.evacGroup.visible = false;
+    for (const b of this.buoys) this.regattaGroup.remove(b.group);
+    this.buoys = [];
+    for (const l of this.logs) this.regattaGroup.remove(l.mesh);
+    this.logs = [];
+    for (const pz of this.pickupZones) this.evacGroup.remove(pz.group);
+    this.pickupZones = [];
+    for (const m of this.mortars) {
+      this.evacGroup.remove(m.ringMesh);
+      this.evacGroup.remove(m.fillMesh);
+      this.evacGroup.remove(m.plumeGroup);
+    }
+    this.mortars = [];
+    for (const a of this.aircraft) {
+      if (a.heliHandle) this.airSupportGroup.remove(a.heliHandle.group);
+      if (a.planeHandle) this.airSupportGroup.remove(a.planeHandle.group);
+    }
+    this.aircraft = [];
+    for (const p of this.paratroopers) {
+      this.airSupportGroup.remove(p.model.group);
+      this.airSupportGroup.remove(p.pickupRing);
+    }
+    this.paratroopers = [];
+    for (const wr of this.waterRipples) {
+      this.airSupportGroup.remove(wr.mesh);
+    }
+    this.waterRipples = [];
+    const toRemove = [];
+    this.evacGroup.children.forEach((c) => toRemove.push(c));
+    toRemove.forEach((c) => this.evacGroup.remove(c));
+  }
+  buildRegattaEntities() {
+    this.clearModeEntities();
+    this.regattaGroup.visible = true;
+    for (const ws of this.windStreaks) this.regattaGroup.add(ws);
+    REGATTA_BUOYS.forEach((bPos, idx) => {
+      const buoy = createBuoyModel(this.lightingRig, idx % 2 === 0);
+      buoy.group.position.set(bPos.x, 0, bPos.z);
+      const next = idx < REGATTA_BUOYS.length - 1 ? REGATTA_BUOYS[idx + 1] : UNLOAD_DOCK_CENTER;
+      const angle = Math.atan2(next.x - bPos.x, next.z - bPos.z);
+      buoy.arrowGroup.rotation.y = angle;
+      this.regattaGroup.add(buoy.group);
+      this.buoys.push(buoy);
+    });
+    INITIAL_LOGS.forEach((logCfg) => {
+      const mesh = createDriftingLog();
+      mesh.position.set(logCfg.x, 0, logCfg.z);
+      mesh.rotation.y = logCfg.angle;
+      this.regattaGroup.add(mesh);
+      this.logs.push({
+        x: logCfg.x,
+        z: logCfg.z,
+        anchorX: logCfg.x,
+        anchorZ: logCfg.z,
+        angle: logCfg.angle,
+        mesh
+      });
+    });
+    this.lightingRig.applyPreset(this.config.lighting);
+  }
+  buildEvacEntities() {
+    this.clearModeEntities();
+    this.evacGroup.visible = true;
+    for (const oil of OIL_HAZARDS) {
+      const g = createOilHazardGroup(this.textures);
+      g.position.set(oil.x, 0, oil.z);
+      this.evacGroup.add(g);
+    }
+    for (const sm of SMOKE_SCREENS) {
+      const ring = new THREE4.Mesh(
+        new THREE4.CircleGeometry(sm.radius, 24),
+        new THREE4.MeshBasicMaterial({
+          color: 9741240,
+          transparent: true,
+          opacity: 0.14,
+          depthWrite: false
+        })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(sm.x, 0.08, sm.z);
+      this.evacGroup.add(ring);
+    }
+    const initialIndices = [0, 2, 4, 6];
+    for (const idx of initialIndices) {
+      this.spawnPickupZone(idx);
+    }
+    this.lightingRig.applyPreset(this.config.lighting);
+  }
+  spawnPickupZone(spotIndex) {
+    const spot = EVAC_PICKUP_SPOTS[spotIndex];
+    const group = new THREE4.Group();
+    group.position.set(spot.x, 0, spot.z);
+    const ringMesh = new THREE4.Mesh(
+      new THREE4.RingGeometry(13.5, 15.2, 32),
+      new THREE4.MeshBasicMaterial({
+        color: 16347926,
+        side: THREE4.DoubleSide,
+        transparent: true,
+        opacity: 0.72
+      })
+    );
+    ringMesh.rotation.x = -Math.PI / 2;
+    ringMesh.position.y = 0.12;
+    group.add(ringMesh);
+    const strobePost = new THREE4.Mesh(
+      new THREE4.CylinderGeometry(0.12, 0.16, 2.2, 8),
+      new THREE4.MeshStandardMaterial({ color: 3359061, roughness: 0.5 })
+    );
+    strobePost.position.y = 1.1;
+    group.add(strobePost);
+    const strobeMat = new THREE4.MeshStandardMaterial({
+      color: 16772565,
+      emissive: 16347926,
+      emissiveIntensity: 3.5,
+      roughness: 0.15
+    });
+    const strobeSphere = new THREE4.Mesh(new THREE4.SphereGeometry(0.35, 10, 8), strobeMat);
+    strobeSphere.position.y = 2.3;
+    group.add(strobeSphere);
+    const strobeLight = new THREE4.PointLight(16347926, 8, 28, 1.8);
+    strobeLight.position.y = 2.6;
+    group.add(strobeLight);
+    const soldierMeshes = [];
+    for (let i = 0; i < 4; i++) {
+      const s = createCharacterModel(4939067, 3556392).group;
+      const ang = i / 4 * Math.PI * 2;
+      s.position.set(Math.cos(ang) * 2.5, 0.1, Math.sin(ang) * 2.5);
+      s.rotation.y = ang + Math.PI;
+      group.add(s);
+      soldierMeshes.push(s);
+    }
+    this.evacGroup.add(group);
+    this.pickupZones.push({
+      spotIndex,
+      x: spot.x,
+      z: spot.z,
+      soldiersRemaining: 4,
+      group,
+      ringMesh,
+      strobeMat,
+      strobeLight,
+      soldierMeshes,
+      smokeTimer: 0
+    });
+  }
+  setLighting(preset) {
+    this.config.lighting = preset;
+    this.lightingRig.applyPreset(preset);
+    const isDusk = preset === "dusk";
+    for (const r of this.racers) {
+      r.boatHandle.headlight.intensity = isDusk ? 42 : 0;
+    }
+  }
+  startGame(config2) {
+    this.audio.unlock();
+    this.config = { ...config2 };
+    this.wakeNodes = [];
+    this.particles = [];
+    this.elapsedTime = 0;
+    this.remainingTime = 180;
+    this.mortarSpawnTimer = 5;
+    this.aircraftSpawnTimer = 6.5;
+    this.supportHeliTimer = 14;
+    this.winnerId = null;
+    this.winnerName = "";
+    this.finishReason = "";
+    this.lastCountdownInt = 4;
+    this.introTriggeredWhistle = false;
+    this.goBannerTimer = 0;
+    this.setupRacers(config2.playerCount);
+    if (config2.mode === "regatta") {
+      this.buildRegattaEntities();
+    } else {
+      this.buildEvacEntities();
+    }
+    this.setLighting(config2.lighting);
+    this.phase = "intro";
+    this.phaseTimer = 0;
+    const camStart = pierLocalToWorld(0.65, 30.8);
+    const lookStart = pierLocalToWorld(14, 125);
+    this.cam1Pos.set(camStart.x, PIER_DECK_Y + 2.35, camStart.z);
+    this.cam1Look.set(lookStart.x, 5.5, lookStart.z);
+    this.cam2Pos.copy(this.cam1Pos);
+    this.cam2Look.copy(this.cam1Look);
+    this.spawnIntroAirdrop();
+    this.emitHud();
+  }
+  skipIntro() {
+    if (this.phase !== "intro") return;
+    if (!this.introTriggeredWhistle) {
+      this.introTriggeredWhistle = true;
+      this.audio.playCountdownBeep(true);
+    }
+    this.goBannerTimer = 1.6;
+    this.finishIntroTransition();
+  }
+  finishIntroTransition() {
+    this.phase = "playing";
+    if (this.config.mode === "regatta") {
+      for (let i = this.paratroopers.length - 1; i >= 0; i--) {
+        if (this.paratroopers[i].isIntro) {
+          this.airSupportGroup.remove(this.paratroopers[i].model.group);
+          this.airSupportGroup.remove(this.paratroopers[i].pickupRing);
+          this.paratroopers.splice(i, 1);
+        }
+      }
+    }
+    this.emitHud();
+  }
+  setTouchInput(x, y, action) {
+    this.touchInput.x = THREE4.MathUtils.clamp(x, -1, 1);
+    this.touchInput.y = THREE4.MathUtils.clamp(y, -1, 1);
+    this.touchInput.action = action;
+  }
+  returnToMenu() {
+    this.phase = "menu";
+    this.goBannerTimer = 0;
+    this.audio.stopEngines();
+    this.clearModeEntities();
+    this.dockTargetRing.visible = false;
+    this.setupRacers(1);
+    this.emitHud();
+  }
+  toggleMute() {
+    const next = !this.audio.isMuted();
+    this.audio.setMuted(next);
+    this.emitHud();
+    return next;
+  }
+  bindEvents() {
+    window.addEventListener("resize", this.handleResize);
+    window.addEventListener("keydown", this.handleKeyDown);
+    window.addEventListener("keyup", this.handleKeyUp);
+    this.renderer.domElement.addEventListener("wheel", this.handleWheel, { passive: true });
+    this.renderer.domElement.addEventListener("webglcontextlost", this.handleContextLost);
+    this.renderer.domElement.addEventListener("webglcontextrestored", this.handleContextRestored);
+  }
+  spawnParticle(x, y, z, vx, vy, vz, maxAge, scale, color) {
+    if (this.particles.length >= 320) this.particles.shift();
+    this.particles.push({ x, y, z, vx, vy, vz, age: 0, maxAge, scale, color });
+  }
+  afterDraw(cb) {
+    const gl = this.renderer.getContext();
+    if (!gl || !gl.fenceSync) {
+      this.animFrameId = window.setTimeout(cb, 80);
+      return;
+    }
+    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    const poll = () => {
+      if (this.disposed) return;
+      const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+      if (state === gl.UNSIGNALED) {
+        this.animFrameId = window.setTimeout(poll, 5);
+      } else {
+        if (sync) gl.deleteSync(sync);
+        this.animFrameId = window.setTimeout(cb, 80);
+      }
+    };
+    this.animFrameId = window.setTimeout(poll, 5);
+  }
+  updateSimulation(dt, totalTime) {
+    this.updateAmbientAnimations(dt, totalTime);
+    if (this.phase === "menu") {
+      const t = totalTime * 0.14;
+      const targetX = 12 + Math.sin(t) * 28;
+      const targetZ = -105 + Math.cos(t * 0.7) * 25;
+      this.cam1Look.set(targetX, 0, targetZ);
+      this.cam1Pos.set(targetX - 38 + Math.cos(t) * 18, 42, targetZ + 52);
+      this.lightingRig.updateSunFollow(targetX, targetZ);
+      return;
+    }
+    if (this.phase === "intro") {
+      this.phaseTimer += dt;
+      this.updateAirAndDrops(dt, totalTime);
+      const camStart = pierLocalToWorld(0.65, 30.8);
+      const lookStart = pierLocalToWorld(14, 125);
+      const startX = camStart.x;
+      const startY = PIER_DECK_Y + 2.35;
+      const startZ = camStart.z;
+      if (this.phaseTimer < 3.55) {
+        const sway = Math.sin(this.phaseTimer * 0.9) * 0.35;
+        this.cam1Pos.set(startX + sway * 0.4, startY, startZ);
+        this.cam1Look.set(lookStart.x + sway * 3, 5.5 - this.phaseTimer * 0.9, lookStart.z);
+        this.cam2Pos.copy(this.cam1Pos);
+        this.cam2Look.copy(this.cam1Look);
+      } else {
+        if (!this.introTriggeredWhistle) {
+          this.introTriggeredWhistle = true;
+          this.audio.playCountdownBeep(true);
+          this.goBannerTimer = 1.6;
+        }
+        const p = Math.min(1, (this.phaseTimer - 3.55) / (this.introDuration - 3.55));
+        const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+        const p1 = this.racers[0];
+        const targetX = p1.footX;
+        const targetZ = p1.footZ;
+        const endPosY = this.zoomDist * Math.sin(50 * Math.PI / 180);
+        const endPosZ = targetZ + this.zoomDist * Math.cos(50 * Math.PI / 180);
+        this.cam1Pos.set(
+          THREE4.MathUtils.lerp(startX, targetX, ease),
+          THREE4.MathUtils.lerp(startY, endPosY, ease),
+          THREE4.MathUtils.lerp(startZ, endPosZ, ease)
+        );
+        this.cam1Look.set(
+          THREE4.MathUtils.lerp(lookStart.x, targetX, ease),
+          THREE4.MathUtils.lerp(2.5, 0, ease),
+          THREE4.MathUtils.lerp(lookStart.z, targetZ, ease)
+        );
+        this.cam2Pos.copy(this.cam1Pos);
+        this.cam2Look.copy(this.cam1Look);
+      }
+      this.lightingRig.updateSunFollow(this.cam1Look.x, this.cam1Look.z);
+      if (this.phaseTimer >= this.introDuration) {
+        this.finishIntroTransition();
+      }
+      this.emitHudThrottled(dt);
+      return;
+    }
+    if (this.phase === "countdown") {
+      this.phaseTimer -= dt;
+      const currentInt = Math.ceil(this.phaseTimer);
+      if (currentInt !== this.lastCountdownInt && currentInt >= 1 && currentInt <= 3) {
+        this.lastCountdownInt = currentInt;
+        this.audio.playCountdownBeep(false);
+      }
+      this.updateCameras(dt);
+      if (this.phaseTimer <= 0) {
+        this.phase = "playing";
+        this.goBannerTimer = 1.4;
+        this.audio.playCountdownBeep(true);
+      }
+      this.emitHudThrottled(dt);
+      return;
+    }
+    if (this.phase === "playing") {
+      this.elapsedTime += dt;
+      if (this.goBannerTimer > 0) {
+        this.goBannerTimer = Math.max(0, this.goBannerTimer - dt);
+      }
+      this.updateAirAndDrops(dt, totalTime);
+      if (this.config.mode === "evacuation") {
+        this.remainingTime = Math.max(0, this.remainingTime - dt);
+        this.updateEvacSimulation(dt, totalTime);
+        if (this.remainingTime <= 0) {
+          this.finishEvacuation();
+        }
+      } else {
+        this.updateRegattaSimulation(dt);
+      }
+      for (const racer of this.racers) {
+        this.updateRacer(racer, dt, totalTime);
+      }
+      this.resolveBoatToBoatCollision();
+      const r1 = this.racers[0];
+      const r2 = this.racers[1];
+      const p1Spd = r1 ? Math.hypot(r1.boatVx, r1.boatVz) / 24 * (1 + 0.28 * r1.boostLevel) : 0;
+      const p2Spd = r2 ? Math.hypot(r2.boatVx, r2.boatVz) / 24 * (1 + 0.28 * r2.boostLevel) : 0;
+      this.audio.updateEngines(
+        p1Spd,
+        r1?.stage === "boat",
+        p2Spd,
+        r2?.stage === "boat" && !r2.isBot
+      );
+      this.updateCameras(dt);
+      this.emitHudThrottled(dt);
+      return;
+    }
+    this.audio.stopEngines();
+    this.updateCameras(dt);
+    this.emitHudThrottled(dt);
+  }
+  updateAmbientAnimations(dt, totalTime) {
+    this.buoys.forEach((b, i) => {
+      b.group.position.y = Math.sin(totalTime * 2.2 + i) * 0.14;
+      b.group.rotation.z = Math.sin(totalTime * 1.6 + i) * 0.05;
+      b.arrowGroup.position.y = 4.6 + Math.sin(totalTime * 3.5 + i) * 0.25;
+    });
+    this.logs.forEach((l, i) => {
+      l.x = l.anchorX + Math.sin(totalTime * 0.35 + i * 1.4) * 4.5;
+      l.z = l.anchorZ + Math.cos(totalTime * 0.28 + i * 1.1) * 3.5;
+      l.mesh.position.set(l.x, Math.sin(totalTime * 2 + i) * 0.07, l.z);
+      l.mesh.rotation.y = l.angle + Math.sin(totalTime * 0.4 + i) * 0.12;
+    });
+    if (this.regattaGroup.visible) {
+      for (const ws of this.windStreaks) {
+        ws.position.x -= dt * 22;
+        ws.position.z += dt * 3;
+        if (ws.position.x < CROSSWIND_ZONE.minX) {
+          ws.position.x = CROSSWIND_ZONE.maxX;
+          ws.position.z = CROSSWIND_ZONE.minZ + Math.random() * (CROSSWIND_ZONE.maxZ - CROSSWIND_ZONE.minZ);
+        }
+      }
+    }
+    for (let i = this.wakeNodes.length - 1; i >= 0; i--) {
+      const w = this.wakeNodes[i];
+      w.age += dt;
+      w.x += w.vx * dt;
+      w.z += w.vz * dt;
+      if (w.age >= w.maxAge) {
+        this.wakeNodes.splice(i, 1);
+      }
+    }
+    this.wakeInstanced.count = this.wakeNodes.length;
+    for (let i = 0; i < this.wakeNodes.length; i++) {
+      const w = this.wakeNodes[i];
+      const life = w.age / w.maxAge;
+      const s = w.scale * (1 + life * 2.4) * (1 - life * 0.65);
+      _dummy.position.set(w.x, 0.06, w.z);
+      _dummy.rotation.set(0, 0, 0);
+      _dummy.scale.set(s, 1, s);
+      _dummy.updateMatrix();
+      this.wakeInstanced.setMatrixAt(i, _dummy.matrix);
+    }
+    this.wakeInstanced.instanceMatrix.needsUpdate = true;
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.age += dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.z += p.vz * dt;
+      if (p.age >= p.maxAge) {
+        this.particles.splice(i, 1);
+      }
+    }
+    this.particleInstanced.count = this.particles.length;
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i];
+      const life = p.age / p.maxAge;
+      const s = p.scale * (1 + life * 1.4) * (1 - life * 0.7);
+      _dummy.position.set(p.x, p.y, p.z);
+      _dummy.rotation.set(life * 2, life * 3, 0);
+      _dummy.scale.setScalar(Math.max(0.05, s));
+      _dummy.updateMatrix();
+      this.particleInstanced.setMatrixAt(i, _dummy.matrix);
+      _color.setHex(p.color);
+      this.particleInstanced.setColorAt(i, _color);
+    }
+    this.particleInstanced.instanceMatrix.needsUpdate = true;
+    if (this.particleInstanced.instanceColor) {
+      this.particleInstanced.instanceColor.needsUpdate = true;
+    }
+    if (this.evacGroup.visible && this.phase === "playing") {
+      for (const sm of SMOKE_SCREENS) {
+        if (Math.random() < dt * 8) {
+          const ang = Math.random() * Math.PI * 2;
+          const r = Math.random() * sm.radius * 0.7;
+          this.spawnParticle(
+            sm.x + Math.cos(ang) * r,
+            0.5,
+            sm.z + Math.sin(ang) * r,
+            (Math.random() - 0.5) * 1.5,
+            1.4 + Math.random() * 1.1,
+            (Math.random() - 0.5) * 1.5,
+            2.4,
+            2.2 + Math.random() * 1.4,
+            13358561
+          );
+        }
+      }
+    }
+  }
+  updateRegattaSimulation(_dt) {
+    const p1 = this.racers[0];
+    const anyReturning = this.racers.some((r) => r.returningToDock && !r.finished);
+    this.dockTargetRing.visible = anyReturning;
+    this.buoys.forEach((b, idx) => {
+      const cleared = p1 && p1.buoysCleared > idx;
+      const isNext = p1 && p1.buoysCleared === idx;
+      if (cleared) {
+        b.floatMesh.material.color.setHex(1096065);
+        b.beaconMat.color.setHex(7268279);
+        b.beaconMat.emissive.setHex(1096065);
+        b.arrowGroup.visible = false;
+      } else {
+        b.floatMesh.material.color.setHex(
+          isNext ? 16638023 : 16096779
+        );
+        b.beaconMat.color.setHex(16707722);
+        b.beaconMat.emissive.setHex(16096779);
+        b.arrowGroup.visible = true;
+      }
+    });
+  }
+  updateEvacSimulation(dt, totalTime) {
+    const anyCarrying = this.racers.some((r) => r.stage === "boat" && r.carriedSoldiers > 0);
+    this.dockTargetRing.visible = anyCarrying;
+    for (let i = this.pickupZones.length - 1; i >= 0; i--) {
+      const pz = this.pickupZones[i];
+      const blink = Math.sin(totalTime * 11 + i * 2.1) > 0.2;
+      pz.strobeMat.emissiveIntensity = blink ? 4.5 : 0.3;
+      if (pz.strobeLight) pz.strobeLight.intensity = blink ? 11 : 0.8;
+      pz.smokeTimer += dt;
+      if (pz.smokeTimer > 0.14) {
+        pz.smokeTimer = 0;
+        this.spawnParticle(
+          pz.x + (Math.random() - 0.5) * 1.4,
+          0.6,
+          pz.z + (Math.random() - 0.5) * 1.4,
+          -1.4 + (Math.random() - 0.5) * 0.9,
+          3.4 + Math.random() * 1.2,
+          (Math.random() - 0.5) * 0.9,
+          2.2,
+          1.25,
+          16347926
+        );
+      }
+      pz.soldierMeshes.forEach((sm, sIdx) => {
+        sm.visible = sIdx < pz.soldiersRemaining;
+        if (sm.visible) {
+          sm.position.y = 0.1 + Math.abs(Math.sin(totalTime * 4 + sIdx)) * 0.12;
+        }
+      });
+      if (pz.soldiersRemaining <= 0) {
+        this.evacGroup.remove(pz.group);
+        this.pickupZones.splice(i, 1);
+        const activeIndices = new Set(this.pickupZones.map((p) => p.spotIndex));
+        const candidates = EVAC_PICKUP_SPOTS.map((_, idx) => idx).filter(
+          (idx) => !activeIndices.has(idx)
+        );
+        if (candidates.length > 0) {
+          const nextIdx = candidates[Math.floor(Math.random() * candidates.length)];
+          this.spawnPickupZone(nextIdx);
+        }
+      }
+    }
+    this.mortarSpawnTimer -= dt;
+    if (this.mortarSpawnTimer <= 0) {
+      this.mortarSpawnTimer = 3.2 + Math.random() * 1.8;
+      this.spawnMortarNearBoats();
+    }
+    for (let i = this.mortars.length - 1; i >= 0; i--) {
+      const m = this.mortars[i];
+      if (!m.exploded) {
+        m.timer += dt;
+        const p = Math.min(1, m.timer / m.duration);
+        m.fillMesh.scale.setScalar(0.05 + p * 0.95);
+        m.ringMesh.material.opacity = 0.55 + Math.sin(p * 24) * 0.3;
+        if (m.timer >= m.duration) {
+          m.exploded = true;
+          m.ringMesh.visible = false;
+          m.fillMesh.visible = false;
+          m.plumeGroup.visible = true;
+          this.audio.playExplosion();
+          for (let k = 0; k < 22; k++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 2 + Math.random() * 8;
+            this.spawnParticle(
+              m.x,
+              1,
+              m.z,
+              Math.cos(ang) * spd,
+              8 + Math.random() * 12,
+              Math.sin(ang) * spd,
+              1.1,
+              1.1,
+              14742270
+            );
+          }
+          for (const r of this.racers) {
+            if (r.stage !== "boat") continue;
+            const dx = r.boatX - m.x;
+            const dz = r.boatZ - m.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist < m.radius + 4) {
+              const force = (1 - dist / (m.radius + 5)) * 26;
+              const nx = dist > 0.1 ? dx / dist : 1;
+              const nz = dist > 0.1 ? dz / dist : 0;
+              r.boatVx += nx * force;
+              r.boatVz += nz * force;
+              r.cameraShake = 0.85;
+            }
+          }
+        }
+      } else {
+        m.plumeTimer += dt;
+        const p = m.plumeTimer / 0.85;
+        m.plumeGroup.scale.set(1 + p * 0.8, Math.sin(p * Math.PI) * 1.35, 1 + p * 0.8);
+        if (m.plumeTimer >= 0.85) {
+          this.evacGroup.remove(m.ringMesh);
+          this.evacGroup.remove(m.fillMesh);
+          this.evacGroup.remove(m.plumeGroup);
+          this.mortars.splice(i, 1);
+        }
+      }
+    }
+  }
+  updateAirAndDrops(dt, totalTime) {
+    if (this.phase === "playing") {
+      this.supportHeliTimer -= dt;
+      if (this.supportHeliTimer <= 0) {
+        this.supportHeliTimer = 25 + Math.random() * 14;
+        this.spawnSupportHelicopters();
+      }
+      if (this.config.mode === "evacuation") {
+        this.aircraftSpawnTimer -= dt;
+        if (this.aircraftSpawnTimer <= 0 && this.aircraft.length < 3 && this.paratroopers.length < 7) {
+          this.aircraftSpawnTimer = 10 + Math.random() * 5;
+          this.spawnAirdropAircraft();
+        }
+      }
+    }
+    const useSearchlight = this.config.lighting === "dusk" || this.config.lighting === "mist";
+    const isDusk = this.config.lighting === "dusk";
+    for (let i = this.aircraft.length - 1; i >= 0; i--) {
+      const a = this.aircraft[i];
+      a.life += dt;
+      let bankAngle = -a.turnRate * 3.8;
+      if (a.role === "support_orbit") {
+        a.orbitAngle += a.orbitAngularSpeed * dt;
+        const nextX = a.orbitCenterX + Math.cos(a.orbitAngle) * a.orbitRadius;
+        const nextZ = a.orbitCenterZ + Math.sin(a.orbitAngle) * a.orbitRadius;
+        const dx = nextX - a.x;
+        const dz = nextZ - a.z;
+        a.x = nextX;
+        a.z = nextZ;
+        a.heading = Math.atan2(dx, dz);
+        bankAngle = -0.26 * Math.sign(a.orbitAngularSpeed);
+      } else {
+        a.heading += a.turnRate * dt;
+        const vx = Math.sin(a.heading) * a.speed;
+        const vz = Math.cos(a.heading) * a.speed;
+        a.x += vx * dt;
+        a.z += vz * dt;
+      }
+      const group = a.heliHandle ? a.heliHandle.group : a.planeHandle.group;
+      const body = a.heliHandle ? a.heliHandle.bodyGroup : a.planeHandle.bodyGroup;
+      group.position.set(a.x, a.y, a.z);
+      group.rotation.y = a.heading;
+      body.rotation.z = bankAngle;
+      body.rotation.x = a.kind === "heli" ? 0.12 : 0;
+      if (a.heliHandle) {
+        const hh = a.heliHandle;
+        hh.mainRotor.rotation.y += dt * 30;
+        hh.tailRotor.rotation.x += dt * 40;
+        hh.shadowDisc.position.set(0, -a.y + 0.09, 0);
+        if (useSearchlight) {
+          let targetWorldX = a.x + Math.sin(a.heading + Math.sin(totalTime * 1.1) * 0.35) * 18;
+          let targetWorldZ = a.z + Math.cos(a.heading + Math.sin(totalTime * 1.1) * 0.35) * 18;
+          let bestDist = 85;
+          for (const p of this.paratroopers) {
+            const d = Math.hypot(p.x - a.x, p.z - a.z);
+            if (d < bestDist) {
+              bestDist = d;
+              targetWorldX = p.x;
+              targetWorldZ = p.z;
+            }
+          }
+          if (bestDist >= 85) {
+            for (const pz of this.pickupZones) {
+              if (pz.soldiersRemaining <= 0) continue;
+              const d = Math.hypot(pz.x - a.x, pz.z - a.z);
+              if (d < bestDist) {
+                bestDist = d;
+                targetWorldX = pz.x;
+                targetWorldZ = pz.z;
+              }
+            }
+          }
+          if (bestDist >= 85 && this.config.mode === "regatta") {
+            for (const b of REGATTA_BUOYS) {
+              const d = Math.hypot(b.x - a.x, b.z - a.z);
+              if (d < bestDist) {
+                bestDist = d;
+                targetWorldX = b.x;
+                targetWorldZ = b.z;
+              }
+            }
+          }
+          const dx = targetWorldX - a.x;
+          const dz = targetWorldZ - a.z;
+          const cosH = Math.cos(-a.heading);
+          const sinH = Math.sin(-a.heading);
+          const localX = dx * cosH + dz * sinH;
+          const localZ = -dx * sinH + dz * cosH;
+          hh.searchTarget.position.set(localX, -a.y + 0.2, localZ);
+          hh.searchLight.intensity = isDusk ? 175 : 75;
+          hh.searchCone.visible = true;
+          hh.searchConeMat.opacity = isDusk ? 0.14 : 0.065;
+          _vec3.set(targetWorldX, 0.2, targetWorldZ);
+          hh.searchCone.lookAt(_vec3);
+          const distBeam = Math.hypot(dx, a.y - 0.2, dz);
+          hh.searchCone.scale.set(1, 1, Math.max(0.5, distBeam / 32));
+        } else {
+          hh.searchLight.intensity = 0;
+          hh.searchCone.visible = false;
+        }
+        a.downwashTimer += dt;
+        if (a.downwashTimer >= 0.34) {
+          a.downwashTimer = 0;
+          if (signedDistanceToLake(a.x, a.z) < -3) {
+            this.spawnWaterRipple(a.x, a.z, 7.5);
+            for (let k = 0; k < 2; k++) {
+              const ang = Math.random() * Math.PI * 2;
+              this.spawnParticle(
+                a.x + Math.cos(ang) * 2,
+                0.25,
+                a.z + Math.sin(ang) * 2,
+                Math.cos(ang) * 5.5,
+                0.9,
+                Math.sin(ang) * 5.5,
+                0.55,
+                0.38,
+                14742270
+              );
+            }
+          }
+        }
+      } else if (a.planeHandle) {
+        a.planeHandle.propLeft.rotation.z += dt * 42;
+        a.planeHandle.propRight.rotation.z -= dt * 42;
+      }
+      if (a.dropCooldown > 0) a.dropCooldown -= dt;
+      const distToDrop = Math.hypot(a.x - a.dropX, a.z - a.dropZ);
+      if (a.dropsRemaining > 0 && a.dropCooldown <= 0 && distToDrop < a.dropTriggerDist) {
+        a.dropsRemaining--;
+        a.dropCooldown = a.isIntro ? 0.36 : 0.65;
+        this.spawnParatrooper(a.x, a.y - 2.5, a.z, a.dropFallSpeed, a.isIntro);
+      }
+      if (a.life >= a.maxLife) {
+        this.airSupportGroup.remove(group);
+        this.aircraft.splice(i, 1);
+      }
+    }
+    for (let i = this.paratroopers.length - 1; i >= 0; i--) {
+      const p = this.paratroopers[i];
+      if (!p.landed) {
+        p.y -= p.fallSpeed * dt;
+        p.x += p.driftVx * dt;
+        p.z += p.driftVz * dt;
+        const sdf = signedDistanceToLake(p.x, p.z);
+        if (sdf > -6) {
+          const n = lakeShoreNormal(p.x, p.z);
+          p.x -= n.x * (sdf + 6);
+          p.z -= n.z * (sdf + 6);
+        }
+        p.model.group.position.set(p.x, p.y, p.z);
+        p.model.group.rotation.z = Math.sin(totalTime * 2.4 + i) * 0.14;
+        p.model.group.rotation.x = Math.cos(totalTime * 1.9 + i) * 0.08;
+        p.pickupRing.position.set(p.x, 0.1, p.z);
+        p.pickupRing.scale.setScalar(0.35 + (1 - Math.min(1, p.y / 48)) * 0.65);
+        if (p.y <= 0) {
+          p.y = 0;
+          p.landed = true;
+          p.model.chuteGroup.visible = false;
+          p.model.group.rotation.set(0, totalTime + i, 0);
+          p.model.group.position.set(p.x, -0.35, p.z);
+          p.pickupRing.scale.setScalar(1);
+          this.audio.playSplash(0.6);
+          this.spawnWaterRipple(p.x, p.z, 8.5);
+          for (let k = 0; k < 12; k++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 2 + Math.random() * 4.5;
+            this.spawnParticle(
+              p.x,
+              0.25,
+              p.z,
+              Math.cos(ang) * spd,
+              3.5 + Math.random() * 4.5,
+              Math.sin(ang) * spd,
+              0.7,
+              0.5,
+              14742270
+            );
+          }
+        }
+      } else {
+        p.model.group.position.y = -0.35 + Math.sin(totalTime * 2.8 + i) * 0.08;
+        const blink = Math.sin(totalTime * 10 + i * 1.7) > 0.15;
+        p.model.beaconMat.emissiveIntensity = blink ? 4.5 : 0.35;
+        p.model.beaconLight.intensity = blink ? 9 : 0.6;
+        p.pickupRing.rotation.z = totalTime * 0.8;
+        p.smokeTimer += dt;
+        if (p.smokeTimer > 0.22) {
+          p.smokeTimer = 0;
+          this.spawnParticle(
+            p.x,
+            0.7,
+            p.z,
+            -1.1 + (Math.random() - 0.5) * 0.6,
+            2.9 + Math.random() * 0.8,
+            (Math.random() - 0.5) * 0.6,
+            1.8,
+            0.95,
+            16347926
+          );
+        }
+      }
+    }
+    for (let i = this.waterRipples.length - 1; i >= 0; i--) {
+      const wr = this.waterRipples[i];
+      wr.age += dt;
+      const t = wr.age / wr.maxAge;
+      wr.mesh.scale.setScalar(1 + t * wr.maxScale);
+      wr.mesh.material.opacity = (1 - t) * 0.72;
+      if (wr.age >= wr.maxAge) {
+        this.airSupportGroup.remove(wr.mesh);
+        wr.mesh.geometry.dispose();
+        wr.mesh.material.dispose();
+        this.waterRipples.splice(i, 1);
+      }
+    }
+  }
+  spawnIntroAirdrop() {
+    const dropPoint = pierLocalToWorld(8, 108);
+    const startPoint = pierLocalToWorld(-42, 92);
+    const endPoint = pierLocalToWorld(72, 128);
+    const dx = endPoint.x - startPoint.x;
+    const dz = endPoint.z - startPoint.z;
+    const heading = Math.atan2(dx, dz);
+    const speed = 34;
+    const altitude = 28;
+    const planeHandle = createTransportPlaneModel();
+    planeHandle.group.position.set(startPoint.x, altitude, startPoint.z);
+    planeHandle.group.rotation.y = heading;
+    this.airSupportGroup.add(planeHandle.group);
+    this.aircraft.push({
+      kind: "plane",
+      role: "airdrop",
+      x: startPoint.x,
+      y: altitude,
+      z: startPoint.z,
+      heading,
+      speed,
+      turnRate: 0.03,
+      dropTriggerDist: 28,
+      dropX: dropPoint.x,
+      dropZ: dropPoint.z,
+      dropsRemaining: 3,
+      dropCooldown: 0,
+      dropFallSpeed: 11.5,
+      orbitCenterX: 0,
+      orbitCenterZ: 0,
+      orbitRadius: 0,
+      orbitAngle: 0,
+      orbitAngularSpeed: 0,
+      downwashTimer: 0,
+      isIntro: true,
+      life: 0,
+      maxLife: 4.5,
+      planeHandle
+    });
+    const heliStart = pierLocalToWorld(-26, 76);
+    const heliHandle = createHelicopterModel(this.textures.contactShadow);
+    heliHandle.group.position.set(heliStart.x, 22, heliStart.z);
+    heliHandle.group.rotation.y = heading;
+    this.airSupportGroup.add(heliHandle.group);
+    this.aircraft.push({
+      kind: "heli",
+      role: "support_patrol",
+      x: heliStart.x,
+      y: 22,
+      z: heliStart.z,
+      heading,
+      speed: 20,
+      turnRate: 0.04,
+      dropTriggerDist: 0,
+      dropX: 0,
+      dropZ: 0,
+      dropsRemaining: 0,
+      dropCooldown: 0,
+      dropFallSpeed: 0,
+      orbitCenterX: 0,
+      orbitCenterZ: 0,
+      orbitRadius: 0,
+      orbitAngle: 0,
+      orbitAngularSpeed: 0,
+      downwashTimer: 0,
+      isIntro: true,
+      life: 0,
+      maxLife: 8,
+      heliHandle
+    });
+  }
+  spawnSupportHelicopters() {
+    const orbitVariant = Math.random() < 0.4;
+    if (orbitVariant) {
+      const center = { x: 10, z: 28 };
+      const radius = 32;
+      const startAngle = Math.random() * Math.PI * 2;
+      const x = center.x + Math.cos(startAngle) * radius;
+      const z = center.z + Math.sin(startAngle) * radius;
+      const altitude2 = 24;
+      const heliHandle = createHelicopterModel(this.textures.contactShadow);
+      heliHandle.group.position.set(x, altitude2, z);
+      this.airSupportGroup.add(heliHandle.group);
+      this.aircraft.push({
+        kind: "heli",
+        role: "support_orbit",
+        x,
+        y: altitude2,
+        z,
+        heading: startAngle + Math.PI / 2,
+        speed: 15,
+        turnRate: 0,
+        dropTriggerDist: 0,
+        dropX: 0,
+        dropZ: 0,
+        dropsRemaining: 0,
+        dropCooldown: 0,
+        dropFallSpeed: 0,
+        orbitCenterX: center.x,
+        orbitCenterZ: center.z,
+        orbitRadius: radius,
+        orbitAngle: startAngle,
+        orbitAngularSpeed: 0.45,
+        downwashTimer: 0,
+        isIntro: false,
+        life: 0,
+        maxLife: 22,
+        heliHandle
+      });
+      return;
+    }
+    const target = this.pickupZones[0] ?? (this.paratroopers.length > 0 ? this.paratroopers[0] : { x: 40, z: -30 });
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 190;
+    const startX = target.x - Math.sin(angle) * dist;
+    const startZ = target.z - Math.cos(angle) * dist;
+    const altitude = 24;
+    const speed = 17;
+    const leadHandle = createHelicopterModel(this.textures.contactShadow);
+    leadHandle.group.position.set(startX, altitude, startZ);
+    this.airSupportGroup.add(leadHandle.group);
+    this.aircraft.push({
+      kind: "heli",
+      role: "support_patrol",
+      x: startX,
+      y: altitude,
+      z: startZ,
+      heading: angle,
+      speed,
+      turnRate: (Math.random() > 0.5 ? 1 : -1) * 0.025,
+      dropTriggerDist: 0,
+      dropX: 0,
+      dropZ: 0,
+      dropsRemaining: 0,
+      dropCooldown: 0,
+      dropFallSpeed: 0,
+      orbitCenterX: 0,
+      orbitCenterZ: 0,
+      orbitRadius: 0,
+      orbitAngle: 0,
+      orbitAngularSpeed: 0,
+      downwashTimer: 0,
+      isIntro: false,
+      life: 0,
+      maxLife: dist * 2.15 / speed,
+      heliHandle: leadHandle
+    });
+    if (Math.random() < 0.55) {
+      const rightX = Math.cos(angle);
+      const rightZ = -Math.sin(angle);
+      const fwdX = Math.sin(angle);
+      const fwdZ = Math.cos(angle);
+      const wingX = startX + rightX * 15 - fwdX * 18;
+      const wingZ = startZ + rightZ * 15 - fwdZ * 18;
+      const wingHandle = createHelicopterModel(this.textures.contactShadow);
+      wingHandle.group.position.set(wingX, altitude + 3, wingZ);
+      this.airSupportGroup.add(wingHandle.group);
+      this.aircraft.push({
+        kind: "heli",
+        role: "support_patrol",
+        x: wingX,
+        y: altitude + 3,
+        z: wingZ,
+        heading: angle,
+        speed,
+        turnRate: 0.025,
+        dropTriggerDist: 0,
+        dropX: 0,
+        dropZ: 0,
+        dropsRemaining: 0,
+        dropCooldown: 0,
+        dropFallSpeed: 0,
+        orbitCenterX: 0,
+        orbitCenterZ: 0,
+        orbitRadius: 0,
+        orbitAngle: 0,
+        orbitAngularSpeed: 0,
+        downwashTimer: 0.16,
+        isIntro: false,
+        life: 0,
+        maxLife: dist * 2.15 / speed,
+        heliHandle: wingHandle
+      });
+    }
+  }
+  spawnAirdropAircraft() {
+    const dropCandidates = [
+      { x: 105, z: -118 },
+      { x: 48, z: -72 },
+      { x: 12, z: 28 },
+      { x: -12, z: 145 },
+      { x: -135, z: 185 },
+      { x: 175, z: -115 }
+    ];
+    const dropTarget = dropCandidates[Math.floor(Math.random() * dropCandidates.length)];
+    const kind = Math.random() < 0.5 ? "heli" : "plane";
+    const speed = kind === "heli" ? 24 : 40;
+    const altitude = kind === "heli" ? 36 : 52;
+    const entryAngle = Math.random() * Math.PI * 2;
+    const startDist = 225;
+    const startX = dropTarget.x - Math.sin(entryAngle) * startDist;
+    const startZ = dropTarget.z - Math.cos(entryAngle) * startDist;
+    const turnRate = (Math.random() > 0.5 ? 1 : -1) * (0.04 + Math.random() * 0.04);
+    let heliHandle;
+    let planeHandle;
+    if (kind === "heli") {
+      heliHandle = createHelicopterModel(this.textures.contactShadow);
+      heliHandle.group.position.set(startX, altitude, startZ);
+      this.airSupportGroup.add(heliHandle.group);
+    } else {
+      planeHandle = createTransportPlaneModel();
+      planeHandle.group.position.set(startX, altitude, startZ);
+      this.airSupportGroup.add(planeHandle.group);
+    }
+    this.aircraft.push({
+      kind,
+      role: "airdrop",
+      x: startX,
+      y: altitude,
+      z: startZ,
+      heading: entryAngle,
+      speed,
+      turnRate,
+      dropTriggerDist: 32,
+      dropX: dropTarget.x,
+      dropZ: dropTarget.z,
+      dropsRemaining: Math.random() < 0.55 ? 2 : 1,
+      dropCooldown: 0,
+      dropFallSpeed: 5.8,
+      orbitCenterX: 0,
+      orbitCenterZ: 0,
+      orbitRadius: 0,
+      orbitAngle: 0,
+      orbitAngularSpeed: 0,
+      downwashTimer: 0,
+      isIntro: false,
+      life: 0,
+      maxLife: startDist * 2.1 / speed,
+      heliHandle,
+      planeHandle
+    });
+  }
+  spawnParatrooper(x, y, z, fallSpeed = 5.6, isIntro = false) {
+    const model = createParatrooperModel();
+    model.group.position.set(x, y, z);
+    this.airSupportGroup.add(model.group);
+    const pickupRing = new THREE4.Mesh(
+      new THREE4.RingGeometry(8.5, 9.8, 24),
+      new THREE4.MeshBasicMaterial({
+        color: 16486972,
+        side: THREE4.DoubleSide,
+        transparent: true,
+        opacity: 0.65
+      })
+    );
+    pickupRing.rotation.x = -Math.PI / 2;
+    pickupRing.position.set(x, 0.1, z);
+    this.airSupportGroup.add(pickupRing);
+    this.paratroopers.push({
+      x,
+      y,
+      z,
+      driftVx: -1.4 + (Math.random() - 0.5) * 0.8,
+      driftVz: 0.5 + (Math.random() - 0.5) * 0.8,
+      fallSpeed,
+      landed: false,
+      isIntro,
+      smokeTimer: 0,
+      pickupRing,
+      model
+    });
+  }
+  spawnWaterRipple(x, z, maxScale = 8.5) {
+    const mesh = new THREE4.Mesh(
+      new THREE4.RingGeometry(1.1, 1.75, 28),
+      new THREE4.MeshBasicMaterial({
+        color: 14742270,
+        side: THREE4.DoubleSide,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false
+      })
+    );
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, 0.09, z);
+    this.airSupportGroup.add(mesh);
+    this.waterRipples.push({ mesh, age: 0, maxAge: 1.25, maxScale });
+  }
+  spawnMortarNearBoats() {
+    const boatingRacers = this.racers.filter((r) => r.stage === "boat");
+    if (boatingRacers.length === 0) return;
+    const target = boatingRacers[Math.floor(Math.random() * boatingRacers.length)];
+    const tx = target.boatX + target.boatVx * 1.1 + (Math.random() - 0.5) * 18;
+    const tz = target.boatZ + target.boatVz * 1.1 + (Math.random() - 0.5) * 18;
+    if (signedDistanceToLake(tx, tz) > -4) return;
+    const radius = 11.5;
+    const ringMesh = new THREE4.Mesh(
+      new THREE4.RingGeometry(radius - 0.9, radius, 32),
+      new THREE4.MeshBasicMaterial({
+        color: 15680580,
+        side: THREE4.DoubleSide,
+        transparent: true,
+        opacity: 0.85
+      })
+    );
+    ringMesh.rotation.x = -Math.PI / 2;
+    ringMesh.position.set(tx, 0.14, tz);
+    const fillMesh = new THREE4.Mesh(
+      new THREE4.CircleGeometry(radius - 0.8, 28),
+      new THREE4.MeshBasicMaterial({
+        color: 15680580,
+        side: THREE4.DoubleSide,
+        transparent: true,
+        opacity: 0.28
+      })
+    );
+    fillMesh.rotation.x = -Math.PI / 2;
+    fillMesh.position.set(tx, 0.11, tz);
+    fillMesh.scale.setScalar(0.05);
+    const plumeGroup = new THREE4.Group();
+    plumeGroup.position.set(tx, 0, tz);
+    const plumeCone = new THREE4.Mesh(
+      new THREE4.ConeGeometry(4.2, 16, 12),
+      new THREE4.MeshStandardMaterial({
+        color: 15792639,
+        roughness: 0.4,
+        transparent: true,
+        opacity: 0.88
+      })
+    );
+    plumeCone.position.y = 7.5;
+    plumeGroup.add(plumeCone);
+    plumeGroup.visible = false;
+    this.evacGroup.add(ringMesh, fillMesh, plumeGroup);
+    this.mortars.push({
+      x: tx,
+      z: tz,
+      timer: 0,
+      duration: 2.5,
+      radius,
+      exploded: false,
+      plumeTimer: 0,
+      ringMesh,
+      fillMesh,
+      plumeGroup
+    });
+  }
+  updateRacer(r, dt, totalTime) {
+    if (r.splashCooldown > 0) r.splashCooldown -= dt;
+    if (r.cameraShake > 0) r.cameraShake = Math.max(0, r.cameraShake - dt * 1.4);
+    if (r.oilPenaltyTimer > 0) r.oilPenaltyTimer = Math.max(0, r.oilPenaltyTimer - dt);
+    if (r.stunTimer > 0) r.stunTimer = Math.max(0, r.stunTimer - dt);
+    if (r.stage === "foot") {
+      this.updateFootRacer(r, dt);
+    } else {
+      this.updateBoatRacer(r, dt, totalTime);
+    }
+  }
+  getHumanInput(id) {
+    if (this.config.playerCount === 1 && id === 1) {
+      const left = this.keys.has("KeyA") || this.keys.has("ArrowLeft") ? -1 : 0;
+      const right = this.keys.has("KeyD") || this.keys.has("ArrowRight") ? 1 : 0;
+      const up = this.keys.has("KeyW") || this.keys.has("ArrowUp") ? 1 : 0;
+      const down = this.keys.has("KeyS") || this.keys.has("ArrowDown") ? -1 : 0;
+      const x = THREE4.MathUtils.clamp(left + right + this.touchInput.x, -1, 1);
+      const y = THREE4.MathUtils.clamp(up + down + this.touchInput.y, -1, 1);
+      const action = this.keys.has("Space") || this.keys.has("Enter") || this.keys.has("NumpadEnter") || this.touchInput.action;
+      return { x, y, action };
+    }
+    if (id === 1) {
+      const left = this.keys.has("KeyA") ? -1 : 0;
+      const right = this.keys.has("KeyD") ? 1 : 0;
+      const up = this.keys.has("KeyW") ? 1 : 0;
+      const down = this.keys.has("KeyS") ? -1 : 0;
+      return {
+        x: THREE4.MathUtils.clamp(left + right + this.touchInput.x, -1, 1),
+        y: THREE4.MathUtils.clamp(up + down + this.touchInput.y, -1, 1),
+        action: this.keys.has("Space") || this.touchInput.action
+      };
+    } else {
+      const left = this.keys.has("ArrowLeft") ? -1 : 0;
+      const right = this.keys.has("ArrowRight") ? 1 : 0;
+      const up = this.keys.has("ArrowUp") ? 1 : 0;
+      const down = this.keys.has("ArrowDown") ? -1 : 0;
+      return {
+        x: left + right,
+        y: up + down,
+        action: this.keys.has("Enter") || this.keys.has("NumpadEnter")
+      };
+    }
+  }
+  updateFootRacer(r, dt) {
+    let moveX = 0;
+    let moveZ = 0;
+    let boostPressed = false;
+    if (!r.isBot) {
+      const inp = this.getHumanInput(r.id);
+      moveX = inp.x;
+      moveZ = -inp.y;
+      boostPressed = inp.action;
+    } else {
+      const wpList = [
+        pierLocalToWorld(r.id === 1 ? -14.2 : 14.2, 34.5),
+        { x: r.boatX, z: r.boatZ }
+      ];
+      const target = wpList[Math.min(r.botPierStep, wpList.length - 1)];
+      const dx = target.x - r.footX;
+      const dz = target.z - r.footZ;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 2.2 && r.botPierStep < wpList.length - 1) {
+        r.botPierStep++;
+      }
+      if (dist > 0.2) {
+        moveX = dx / dist;
+        moveZ = dz / dist;
+      }
+    }
+    r.boostLevel = THREE4.MathUtils.damp(r.boostLevel, boostPressed ? 1 : 0, 5.5, dt);
+    const mag = Math.hypot(moveX, moveZ);
+    const onDeckOrShore = isOnPierOrShoreApron(r.footX, r.footZ);
+    const lakeDist = signedDistanceToLake(r.footX, r.footZ);
+    const wasInWater = r.inWater;
+    r.inWater = !onDeckOrShore && lakeDist < 0;
+    if (r.inWater && !wasInWater) {
+      this.audio.playSplash(0.65);
+      for (let k = 0; k < 8; k++) {
+        this.spawnParticle(
+          r.footX,
+          0.2,
+          r.footZ,
+          (Math.random() - 0.5) * 4,
+          2.5 + Math.random() * 2,
+          (Math.random() - 0.5) * 4,
+          0.55,
+          0.45,
+          14742270
+        );
+      }
+    }
+    const baseSpeed = (r.inWater ? 3.8 : 9.4) * (1 + 0.3 * r.boostLevel);
+    if (mag > 0.05) {
+      const nx = moveX / mag;
+      const nz = moveZ / mag;
+      r.footX += nx * baseSpeed * dt;
+      r.footZ += nz * baseSpeed * dt;
+      r.footHeading = Math.atan2(nx, nz);
+      r.stridePhase += dt * (r.inWater ? 7 : 14) * (1 + 0.25 * r.boostLevel);
+    } else {
+      r.stridePhase = 0;
+    }
+    const { u, v } = worldToPierLocal(r.footX, r.footZ);
+    if (v < -16 || Math.abs(u) > 25 || v > 44) {
+      const clampedU = THREE4.MathUtils.clamp(u, -24, 24);
+      const clampedV = THREE4.MathUtils.clamp(v, -15, 43);
+      const w = pierLocalToWorld(clampedU, clampedV);
+      r.footX = w.x;
+      r.footZ = w.z;
+    }
+    const targetY = r.inWater ? -0.45 : onDeckOrShore && worldToPierLocal(r.footX, r.footZ).v >= 0.8 ? PIER_DECK_Y : terrainHeightAt(r.footX, r.footZ);
+    r.runnerHandle.group.position.set(r.footX, targetY, r.footZ);
+    r.runnerHandle.group.rotation.y = r.footHeading;
+    const swing = mag > 0.05 ? Math.sin(r.stridePhase) * 0.75 : 0;
+    r.runnerHandle.leftLeg.rotation.x = swing;
+    r.runnerHandle.rightLeg.rotation.x = -swing;
+    r.runnerHandle.leftArm.rotation.x = -swing * 0.8;
+    r.runnerHandle.rightArm.rotation.x = swing * 0.8;
+    const distToBoat = Math.hypot(r.boatX - r.footX, r.boatZ - r.footZ);
+    if (distToBoat < 5.6) {
+      r.stage = "boat";
+      r.runnerHandle.group.visible = false;
+      r.boatHandle.driverFigure.visible = true;
+      this.audio.playPickupChirp();
+    }
+  }
+  updateBoatRacer(r, dt, totalTime) {
+    let throttleInput = 0;
+    let steerInput = 0;
+    let boostPressed = false;
+    if (r.stunTimer > 0) {
+      throttleInput = 0;
+      steerInput = 0;
+      boostPressed = false;
+    } else if (!r.isBot) {
+      const inp = this.getHumanInput(r.id);
+      throttleInput = inp.y;
+      steerInput = -inp.x;
+      boostPressed = inp.action;
+    } else {
+      const ai = this.computeBotSteering(r);
+      throttleInput = ai.throttle;
+      steerInput = ai.steer;
+    }
+    r.boostLevel = THREE4.MathUtils.damp(r.boostLevel, boostPressed ? 1 : 0, 4.2, dt);
+    r.inCrosswind = this.config.mode === "regatta" && r.boatX > CROSSWIND_ZONE.minX && r.boatX < CROSSWIND_ZONE.maxX && r.boatZ > CROSSWIND_ZONE.minZ && r.boatZ < CROSSWIND_ZONE.maxZ;
+    r.inShallows = this.config.mode === "regatta" && REED_SHALLOWS.some((s) => Math.hypot(r.boatX - s.x, r.boatZ - s.z) < s.radius);
+    r.inSmoke = this.config.mode === "evacuation" && SMOKE_SCREENS.some((s) => Math.hypot(r.boatX - s.x, r.boatZ - s.z) < s.radius);
+    if (this.config.mode === "evacuation") {
+      for (const oil of OIL_HAZARDS) {
+        if (Math.hypot(r.boatX - oil.x, r.boatZ - oil.z) < oil.radius) {
+          if (r.oilPenaltyTimer <= 0.1) this.audio.playSplash(0.5);
+          r.oilPenaltyTimer = 3.2;
+        }
+      }
+    }
+    const massFactor = 1 + r.carriedSoldiers * 0.085;
+    const oilScale = r.oilPenaltyTimer > 0 ? 0.62 : 1;
+    const shallowScale = r.inShallows ? 0.45 : 1;
+    const fwdX = Math.sin(r.boatHeading);
+    const fwdZ = Math.cos(r.boatHeading);
+    const speed = Math.hypot(r.boatVx, r.boatVz);
+    const fwdSpeed = r.boatVx * fwdX + r.boatVz * fwdZ;
+    const boostTurnScale = 1 - 0.36 * r.boostLevel;
+    const turnAuthority = Math.min(1, 0.35 + speed / 10) / (1 + r.carriedSoldiers * 0.06) * boostTurnScale;
+    const reverseSign = fwdSpeed < -1.5 ? -1 : 1;
+    r.boatHeading += steerInput * 2.25 * turnAuthority * reverseSign * dt;
+    const boostThrustMult = 1 + 0.3 * r.boostLevel;
+    const maxThrust = (throttleInput >= 0 ? 32 * oilScale * shallowScale : 17 * oilScale) * boostThrustMult;
+    const accel = throttleInput * maxThrust / massFactor;
+    r.boatVx += fwdX * accel * dt;
+    r.boatVz += fwdZ * accel * dt;
+    r.throttle = THREE4.MathUtils.damp(r.throttle, throttleInput, 6, dt);
+    if (r.inCrosswind) {
+      r.boatVx += CROSSWIND_ZONE.forceX * dt;
+      r.boatVz += CROSSWIND_ZONE.forceZ * dt;
+    }
+    for (const ac of this.aircraft) {
+      if (ac.kind !== "heli" || ac.y > 32) continue;
+      const dx = r.boatX - ac.x;
+      const dz = r.boatZ - ac.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 16 && d > 0.2) {
+        const push = (1 - d / 16) * 7.5 * dt;
+        r.boatVx += dx / d * push;
+        r.boatVz += dz / d * push;
+      }
+    }
+    for (let i = this.wakeNodes.length - 1; i >= 0; i -= 3) {
+      const wn = this.wakeNodes[i];
+      if (wn.ownerId === r.id || wn.age > 2.4) continue;
+      const dx = r.boatX - wn.x;
+      const dz = r.boatZ - wn.z;
+      const dSq = dx * dx + dz * dz;
+      if (dSq < 30 && dSq > 0.2) {
+        const dist = Math.sqrt(dSq);
+        const push = (1 - dist / 5.5) * 14 * dt;
+        r.boatVx += dx / dist * push;
+        r.boatVz += dz / dist * push;
+        r.boatRoll += Math.sin(totalTime * 18) * 0.08 * dt;
+      }
+    }
+    const newFwdX = Math.sin(r.boatHeading);
+    const newFwdZ = Math.cos(r.boatHeading);
+    const newRightX = Math.cos(r.boatHeading);
+    const newRightZ = -Math.sin(r.boatHeading);
+    const vFwd = r.boatVx * newFwdX + r.boatVz * newFwdZ;
+    const vLat = r.boatVx * newRightX + r.boatVz * newRightZ;
+    const longDrag = Math.exp(-(r.inShallows ? 2.8 : 1.15) * dt);
+    const latDrag = Math.exp(-3.4 * dt);
+    const dampedFwd = vFwd * longDrag;
+    const dampedLat = vLat * latDrag;
+    r.boatVx = newFwdX * dampedFwd + newRightX * dampedLat;
+    r.boatVz = newFwdZ * dampedFwd + newRightZ * dampedLat;
+    r.boatX += r.boatVx * dt;
+    r.boatZ += r.boatVz * dt;
+    const sdf = signedDistanceToLake(r.boatX, r.boatZ);
+    const boatRadius = 2.6;
+    if (sdf > -boatRadius) {
+      const n = lakeShoreNormal(r.boatX, r.boatZ);
+      const overlap = sdf + boatRadius;
+      r.boatX -= n.x * overlap;
+      r.boatZ -= n.z * overlap;
+      const vn = r.boatVx * n.x + r.boatVz * n.z;
+      if (vn > 0) {
+        r.boatVx -= n.x * vn * 1.35;
+        r.boatVz -= n.z * vn * 1.35;
+      }
+    }
+    const pierHit = resolvePierBoatCollision(r.boatX, r.boatZ, 2.5);
+    if (pierHit.hit) {
+      const impactSpeed = Math.hypot(r.boatVx, r.boatVz);
+      r.boatX += pierHit.pushX;
+      r.boatZ += pierHit.pushZ;
+      r.boatVx *= -0.35;
+      r.boatVz *= -0.35;
+      if (this.config.mode === "evacuation" && impactSpeed > 13.5 && r.stunTimer <= 0) {
+        r.stunTimer = 2;
+        r.cameraShake = 0.9;
+        this.audio.playCollisionThud();
+      } else if (impactSpeed > 6) {
+        this.audio.playCollisionThud();
+      }
+    }
+    if (this.config.mode === "regatta") {
+      for (const l of this.logs) {
+        const dx = r.boatX - l.x;
+        const dz = r.boatZ - l.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 4.2 && dist > 0.01) {
+          const nx = dx / dist;
+          const nz = dz / dist;
+          r.boatX += nx * (4.2 - dist);
+          r.boatZ += nz * (4.2 - dist);
+          r.boatVx = r.boatVx * 0.45 + nx * 5;
+          r.boatVz = r.boatVz * 0.45 + nz * 5;
+          if (r.splashCooldown <= 0) {
+            r.splashCooldown = 0.4;
+            this.audio.playCollisionThud();
+          }
+        }
+      }
+      if (!r.finished && !r.returningToDock) {
+        const targetBuoy = REGATTA_BUOYS[r.buoysCleared];
+        if (Math.hypot(r.boatX - targetBuoy.x, r.boatZ - targetBuoy.z) < 13.5) {
+          r.buoysCleared++;
+          if (!r.isBot) this.audio.playBuoyChime();
+          if (r.buoysCleared >= REGATTA_BUOYS.length) {
+            r.returningToDock = true;
+          }
+        }
+      } else if (r.returningToDock && !r.finished) {
+        const slip = r.id === 1 ? BOAT_SLIPS.p1 : BOAT_SLIPS.p2;
+        if (Math.hypot(r.boatX - slip.x, r.boatZ - slip.z) < 13.5 || pierHit.inUnloadingZone) {
+          r.finished = true;
+          r.finishTime = this.elapsedTime;
+          this.audio.playOffloadSuccess();
+          this.finishRegatta(r);
+        }
+      }
+    } else {
+      if (r.carriedSoldiers < 6 && r.stunTimer <= 0) {
+        for (let pi = this.paratroopers.length - 1; pi >= 0; pi--) {
+          const p = this.paratroopers[pi];
+          if (!p.landed) continue;
+          if (Math.hypot(r.boatX - p.x, r.boatZ - p.z) < 11.5) {
+            r.carriedSoldiers++;
+            if (!r.isBot) this.audio.playPickupChirp();
+            this.airSupportGroup.remove(p.model.group);
+            this.airSupportGroup.remove(p.pickupRing);
+            this.paratroopers.splice(pi, 1);
+            if (r.carriedSoldiers >= 6) break;
+          }
+        }
+      }
+      if (r.carriedSoldiers < 6 && r.stunTimer <= 0) {
+        let inAnyZone = false;
+        for (const pz of this.pickupZones) {
+          if (pz.soldiersRemaining > 0 && Math.hypot(r.boatX - pz.x, r.boatZ - pz.z) < 15.5) {
+            inAnyZone = true;
+            r.pickupProgress += dt;
+            if (r.pickupProgress >= 0.42) {
+              r.pickupProgress = 0;
+              pz.soldiersRemaining--;
+              r.carriedSoldiers++;
+              if (!r.isBot) this.audio.playPickupChirp();
+            }
+            break;
+          }
+        }
+        if (!inAnyZone) r.pickupProgress = 0;
+      }
+      const currSpeed = Math.hypot(r.boatVx, r.boatVz);
+      if (pierHit.inUnloadingZone && r.carriedSoldiers > 0 && currSpeed < 10.5 && r.stunTimer <= 0) {
+        r.evacuatedTotal += r.carriedSoldiers;
+        r.carriedSoldiers = 0;
+        if (!r.isBot) this.audio.playOffloadSuccess();
+      }
+    }
+    r.boatHandle.soldierSlots.forEach((slot, idx) => {
+      slot.visible = idx < r.carriedSoldiers;
+    });
+    const finalSpeed = Math.hypot(r.boatVx, r.boatVz);
+    if (finalSpeed > 2.2) {
+      const wakeSamples = r.boostLevel > 0.25 && finalSpeed > 6 ? 2 : 1;
+      for (let ws = 0; ws < wakeSamples; ws++) {
+        const sternX = r.boatX - newFwdX * (3.4 + ws * 0.7);
+        const sternZ = r.boatZ - newFwdZ * (3.4 + ws * 0.7);
+        const lateralOffset = (Math.random() - 0.5) * (1.1 + r.boostLevel * 0.9);
+        if (this.wakeNodes.length >= 280) this.wakeNodes.shift();
+        this.wakeNodes.push({
+          x: sternX + newRightX * lateralOffset,
+          z: sternZ + newRightZ * lateralOffset,
+          vx: -newFwdX * (1.8 + r.boostLevel * 1.4) + newRightX * lateralOffset * 1.6,
+          vz: -newFwdZ * (1.8 + r.boostLevel * 1.4) + newRightZ * lateralOffset * 1.6,
+          age: 0,
+          maxAge: 1.7 + Math.random() * 0.7,
+          scale: (0.75 + Math.min(1.1, finalSpeed / 18)) * (1 + r.boostLevel * 0.35),
+          ownerId: r.id
+        });
+      }
+      if (finalSpeed > 12 && Math.random() < dt * (16 + r.boostLevel * 18)) {
+        this.spawnParticle(
+          r.boatX + newFwdX * 2.5 + newRightX * (Math.random() > 0.5 ? 1.1 : -1.1),
+          0.35,
+          r.boatZ + newFwdZ * 2.5 + newRightZ * (Math.random() > 0.5 ? 1.1 : -1.1),
+          newRightX * (Math.random() - 0.5) * 4,
+          2.2 + Math.random() * 1.8,
+          newRightZ * (Math.random() - 0.5) * 4,
+          0.45,
+          0.38 + r.boostLevel * 0.14,
+          16317180
+        );
+      }
+    }
+    const targetRoll = -steerInput * Math.min(0.24, finalSpeed / 22 * 0.24);
+    const targetPitch = -(r.throttle * (1 + 0.25 * r.boostLevel)) * 0.085;
+    r.boatRoll = THREE4.MathUtils.damp(r.boatRoll, targetRoll, 7, dt);
+    r.boatPitch = THREE4.MathUtils.damp(r.boatPitch, targetPitch, 6, dt);
+    const waveY = Math.sin(r.boatX * 0.19 + totalTime * 2.1) * 0.06 + Math.cos(r.boatZ * 0.23 - totalTime * 1.7) * 0.05;
+    const massSink = -r.carriedSoldiers * 0.032;
+    r.boatHandle.group.position.set(r.boatX, waveY + massSink, r.boatZ);
+    r.boatHandle.group.rotation.y = r.boatHeading;
+    r.boatHandle.hullGroup.rotation.z = r.boatRoll;
+    r.boatHandle.hullGroup.rotation.x = r.boatPitch;
+    r.boatHandle.propeller.rotation.z += dt * (4 + finalSpeed * 2.2) * (1 + 0.35 * r.boostLevel);
+  }
+  computeBotSteering(r) {
+    let tx = UNLOAD_DOCK_CENTER.x;
+    let tz = UNLOAD_DOCK_CENTER.z;
+    let slowApproach = false;
+    if (this.config.mode === "regatta") {
+      if (r.returningToDock) {
+        const slip = BOAT_SLIPS.p2;
+        tx = slip.x;
+        tz = slip.z;
+      } else {
+        const buoy = REGATTA_BUOYS[Math.min(r.buoysCleared, REGATTA_BUOYS.length - 1)];
+        tx = buoy.x;
+        tz = buoy.z;
+      }
+    } else {
+      const landedDrops = this.paratroopers.filter((p) => p.landed);
+      if (r.carriedSoldiers >= 5 || this.pickupZones.length === 0 && landedDrops.length === 0) {
+        tx = UNLOAD_DOCK_CENTER.x;
+        tz = UNLOAD_DOCK_CENTER.z;
+        slowApproach = Math.hypot(tx - r.boatX, tz - r.boatZ) < 28;
+      } else {
+        let bestDist = Infinity;
+        for (const pz of this.pickupZones) {
+          if (pz.soldiersRemaining <= 0) continue;
+          const d = Math.hypot(pz.x - r.boatX, pz.z - r.boatZ);
+          if (d < bestDist) {
+            bestDist = d;
+            tx = pz.x;
+            tz = pz.z;
+          }
+        }
+        for (const p of landedDrops) {
+          const d = Math.hypot(p.x - r.boatX, p.z - r.boatZ);
+          if (d < bestDist) {
+            bestDist = d;
+            tx = p.x;
+            tz = p.z;
+          }
+        }
+        if (bestDist < 16) slowApproach = true;
+      }
+    }
+    if (r.boatZ < 0 && tz > 70) {
+      tx = 12;
+      tz = 35;
+    } else if (r.boatZ > 70 && tz < 0) {
+      tx = 10;
+      tz = 32;
+    }
+    for (const m of this.mortars) {
+      if (!m.exploded) {
+        const dx = r.boatX - m.x;
+        const dz = r.boatZ - m.z;
+        const d = Math.hypot(dx, dz);
+        if (d < m.radius + 8 && d > 0.1) {
+          tx = r.boatX + dx / d * 24;
+          tz = r.boatZ + dz / d * 24;
+        }
+      }
+    }
+    const desiredAngle = Math.atan2(tx - r.boatX, tz - r.boatZ);
+    let diff = desiredAngle - r.boatHeading;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    const steer = THREE4.MathUtils.clamp(diff * 1.8, -1, 1);
+    const speed = Math.hypot(r.boatVx, r.boatVz);
+    let throttle = Math.abs(diff) > 1.2 ? 0.45 : 0.92;
+    if (slowApproach && speed > 7.5) throttle = -0.35;
+    return { throttle, steer };
+  }
+  resolveBoatToBoatCollision() {
+    if (this.racers.length < 2) return;
+    const a = this.racers[0];
+    const b = this.racers[1];
+    if (a.stage !== "boat" || b.stage !== "boat") return;
+    const dx = b.boatX - a.boatX;
+    const dz = b.boatZ - a.boatZ;
+    const dist = Math.hypot(dx, dz);
+    const minDist = 4.6;
+    if (dist < minDist && dist > 0.01) {
+      const nx = dx / dist;
+      const nz = dz / dist;
+      const overlap = (minDist - dist) * 0.5;
+      a.boatX -= nx * overlap;
+      a.boatZ -= nz * overlap;
+      b.boatX += nx * overlap;
+      b.boatZ += nz * overlap;
+      const relVx = b.boatVx - a.boatVx;
+      const relVz = b.boatVz - a.boatVz;
+      const sepVel = relVx * nx + relVz * nz;
+      if (sepVel < 0) {
+        const impulse = -sepVel * 0.75;
+        a.boatVx -= nx * impulse;
+        a.boatVz -= nz * impulse;
+        b.boatVx += nx * impulse;
+        b.boatVz += nz * impulse;
+        if (Math.abs(sepVel) > 5) this.audio.playCollisionThud();
+      }
+    }
+  }
+  finishRegatta(winner) {
+    this.phase = "finished";
+    this.winnerId = winner.id;
+    this.winnerName = winner.name;
+    this.finishReason = `Uko\u0144czono regaty w czasie ${this.formatTime(this.elapsedTime)}`;
+    this.emitHud();
+  }
+  finishEvacuation() {
+    this.phase = "finished";
+    const r1 = this.racers[0];
+    const r2 = this.racers[1];
+    if (r1.evacuatedTotal > r2.evacuatedTotal) {
+      this.winnerId = 1;
+      this.winnerName = r1.name;
+    } else if (r2.evacuatedTotal > r1.evacuatedTotal) {
+      this.winnerId = 2;
+      this.winnerName = r2.name;
+    } else {
+      this.winnerId = 0;
+      this.winnerName = "Remis";
+    }
+    this.finishReason = `Ewakuowano: ${r1.name} (${r1.evacuatedTotal}) \xB7 ${r2.name} (${r2.evacuatedTotal})`;
+    this.audio.playOffloadSuccess();
+    this.emitHud();
+  }
+  formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    const ms = Math.floor(sec % 1 * 100);
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${String(ms).padStart(2, "0")}`;
+  }
+  updateCameras(dt) {
+    const pitchRad = 50 * Math.PI / 180;
+    const height = this.zoomDist * Math.sin(pitchRad);
+    const back = this.zoomDist * Math.cos(pitchRad);
+    const updateSingleCam = (r, camPos, camLook) => {
+      const tx = r.stage === "foot" ? r.footX : r.boatX;
+      const tz = r.stage === "foot" ? r.footZ : r.boatZ;
+      const leadX = r.stage === "boat" ? r.boatVx * 0.32 : 0;
+      const leadZ = r.stage === "boat" ? r.boatVz * 0.32 : 0;
+      const shakeX = r.cameraShake > 0 ? (Math.random() - 0.5) * r.cameraShake * 2.2 : 0;
+      const shakeY = r.cameraShake > 0 ? (Math.random() - 0.5) * r.cameraShake * 1.6 : 0;
+      camLook.x = THREE4.MathUtils.damp(camLook.x, tx + leadX, 6.5, dt);
+      camLook.z = THREE4.MathUtils.damp(camLook.z, tz + leadZ, 6.5, dt);
+      camPos.x = THREE4.MathUtils.damp(camPos.x, tx + leadX + shakeX, 5.5, dt);
+      camPos.y = THREE4.MathUtils.damp(camPos.y, height + shakeY, 5.5, dt);
+      camPos.z = THREE4.MathUtils.damp(camPos.z, tz + leadZ + back, 5.5, dt);
+    };
+    if (this.racers[0]) {
+      updateSingleCam(this.racers[0], this.cam1Pos, this.cam1Look);
+      this.lightingRig.updateSunFollow(this.cam1Look.x, this.cam1Look.z);
+    }
+    if (this.config.playerCount === 2 && this.racers[1]) {
+      updateSingleCam(this.racers[1], this.cam2Pos, this.cam2Look);
+    }
+  }
+  renderFrame() {
+    const w = this.container.clientWidth || window.innerWidth;
+    const h = this.container.clientHeight || window.innerHeight;
+    const split = this.config.playerCount === 2 && this.phase !== "menu";
+    if (!split) {
+      this.renderer.setScissorTest(false);
+      this.renderer.setViewport(0, 0, w, h);
+      this.camera1.aspect = w / h;
+      this.camera1.updateProjectionMatrix();
+      this.camera1.position.copy(this.cam1Pos);
+      this.camera1.lookAt(this.cam1Look);
+      this.renderer.render(this.scene, this.camera1);
+    } else {
+      const halfW = Math.floor(w / 2);
+      this.renderer.setScissorTest(true);
+      this.renderer.setViewport(0, 0, halfW, h);
+      this.renderer.setScissor(0, 0, halfW, h);
+      this.camera1.aspect = halfW / h;
+      this.camera1.updateProjectionMatrix();
+      this.camera1.position.copy(this.cam1Pos);
+      this.camera1.lookAt(this.cam1Look);
+      this.renderer.render(this.scene, this.camera1);
+      this.renderer.setViewport(halfW, 0, w - halfW, h);
+      this.renderer.setScissor(halfW, 0, w - halfW, h);
+      this.camera2.aspect = (w - halfW) / h;
+      this.camera2.updateProjectionMatrix();
+      this.camera2.position.copy(this.cam2Pos);
+      this.camera2.lookAt(this.cam2Look);
+      this.renderer.render(this.scene, this.camera2);
+    }
+  }
+  emitHudThrottled(dt) {
+    this.hudEmitTimer += dt;
+    if (this.hudEmitTimer >= 0.05) {
+      this.hudEmitTimer = 0;
+      this.emitHud();
+    }
+  }
+  emitHud() {
+    const players = this.racers.map((r) => {
+      const x = r.stage === "foot" ? r.footX : r.boatX;
+      const z = r.stage === "foot" ? r.footZ : r.boatZ;
+      let targetX = r.boatX;
+      let targetZ = r.boatZ;
+      let targetLabel = "Motor\xF3wka";
+      if (r.stage === "boat") {
+        if (this.config.mode === "regatta") {
+          if (r.returningToDock) {
+            const slip = r.id === 1 ? BOAT_SLIPS.p1 : BOAT_SLIPS.p2;
+            targetX = slip.x;
+            targetZ = slip.z;
+            targetLabel = "Powr\xF3t do boksu";
+          } else {
+            const buoy = REGATTA_BUOYS[Math.min(r.buoysCleared, REGATTA_BUOYS.length - 1)];
+            targetX = buoy.x;
+            targetZ = buoy.z;
+            targetLabel = `Boja ${r.buoysCleared + 1}/7`;
+          }
+        } else {
+          const landedDrops = this.paratroopers.filter((p) => p.landed);
+          if (r.carriedSoldiers >= 6 || r.carriedSoldiers > 0 && this.pickupZones.length === 0 && landedDrops.length === 0) {
+            targetX = UNLOAD_DOCK_CENTER.x;
+            targetZ = UNLOAD_DOCK_CENTER.z;
+            targetLabel = "Roz\u0142adunek na molo";
+          } else {
+            let bestD = Infinity;
+            for (const pz of this.pickupZones) {
+              const d = Math.hypot(pz.x - x, pz.z - z);
+              if (d < bestD) {
+                bestD = d;
+                targetX = pz.x;
+                targetZ = pz.z;
+                targetLabel = r.carriedSoldiers > 0 ? "Desant (lub powr\xF3t)" : EVAC_PICKUP_SPOTS[pz.spotIndex].label;
+              }
+            }
+            for (const p of landedDrops) {
+              const d = Math.hypot(p.x - x, p.z - z);
+              if (d < bestD) {
+                bestD = d;
+                targetX = p.x;
+                targetZ = p.z;
+                targetLabel = "Spadochroniarz w wodzie";
+              }
+            }
+          }
+        }
+      }
+      const speedMs = r.stage === "foot" ? 0 : Math.hypot(r.boatVx, r.boatVz);
+      return {
+        id: r.id,
+        name: r.name,
+        isBot: r.isBot,
+        color: r.colorHex,
+        stage: r.stage,
+        inWater: r.inWater,
+        speedKmh: Math.round(speedMs * 3.6),
+        x,
+        z,
+        heading: r.stage === "foot" ? r.footHeading : r.boatHeading,
+        buoysCleared: r.buoysCleared,
+        totalBuoys: REGATTA_BUOYS.length,
+        returningToDock: r.returningToDock,
+        finished: r.finished,
+        finishTime: r.finishTime,
+        carriedSoldiers: r.carriedSoldiers,
+        maxCapacity: 6,
+        evacuatedTotal: r.evacuatedTotal,
+        inCrosswind: r.inCrosswind,
+        inShallows: r.inShallows,
+        inSmoke: r.inSmoke,
+        oilPenaltyTimer: r.oilPenaltyTimer,
+        stunTimer: r.stunTimer,
+        boostLevel: r.boostLevel,
+        isBoosting: r.boostLevel > 0.12,
+        targetX,
+        targetZ,
+        targetLabel,
+        targetDistance: Math.round(Math.hypot(targetX - x, targetZ - z))
+      };
+    });
+    const p1 = this.racers[0];
+    const p2 = this.racers[1];
+    this.onHudUpdate({
+      phase: this.phase,
+      mode: this.config.mode,
+      playerCount: this.config.playerCount,
+      lighting: this.config.lighting,
+      countdownValue: Math.max(0, Math.ceil(this.phaseTimer)),
+      introTimer: this.phase === "intro" ? this.phaseTimer : 0,
+      goBannerTimer: this.goBannerTimer,
+      elapsedTime: this.elapsedTime,
+      remainingTime: this.remainingTime,
+      players,
+      buoys: REGATTA_BUOYS.map((b, idx) => ({
+        x: b.x,
+        z: b.z,
+        clearedByP1: p1 ? p1.buoysCleared > idx : false,
+        clearedByP2: p2 ? p2.buoysCleared > idx : false,
+        isNextForP1: p1 ? p1.buoysCleared === idx : false
+      })),
+      pickups: [
+        ...this.pickupZones.map((pz) => ({
+          x: pz.x,
+          z: pz.z,
+          count: pz.soldiersRemaining,
+          isAirdrop: false
+        })),
+        ...this.paratroopers.filter((p) => p.landed).map((p) => ({
+          x: p.x,
+          z: p.z,
+          count: 1,
+          isAirdrop: true
+        }))
+      ],
+      mortars: this.mortars.filter((m) => !m.exploded).map((m) => ({
+        x: m.x,
+        z: m.z,
+        progress: m.timer / m.duration,
+        radius: m.radius
+      })),
+      aircraft: this.aircraft.map((a) => ({
+        x: a.x,
+        z: a.z,
+        heading: a.heading,
+        kind: a.kind
+      })),
+      winnerId: this.winnerId,
+      winnerName: this.winnerName,
+      finishReason: this.finishReason,
+      muted: this.audio.isMuted()
+    });
+  }
+  dispose() {
+    this.disposed = true;
+    cancelAnimationFrame(this.animFrameId);
+    clearTimeout(this.animFrameId);
+    window.removeEventListener("resize", this.handleResize);
+    window.removeEventListener("keydown", this.handleKeyDown);
+    window.removeEventListener("keyup", this.handleKeyUp);
+    this.renderer.domElement.removeEventListener("wheel", this.handleWheel);
+    this.renderer.domElement.removeEventListener("webglcontextlost", this.handleContextLost);
+    this.renderer.domElement.removeEventListener("webglcontextrestored", this.handleContextRestored);
+    this.audio.dispose();
+    this.lightingRig.dispose();
+    this.textures.dispose();
+    this.scene.traverse((obj) => {
+      if (obj.isMesh) {
+        const m = obj;
+        m.geometry?.dispose();
+        if (Array.isArray(m.material)) {
+          m.material.forEach((mat) => mat.dispose());
+        } else {
+          m.material?.dispose();
+        }
+      }
+    });
+    this.renderer.dispose();
+    if (this.renderer.domElement.parentNode === this.container) {
+      this.container.removeChild(this.renderer.domElement);
+    }
+  }
+};
+
+// src/standaloneEntry.ts
+var root = document.getElementById("app");
+var canvasMount = document.createElement("div");
+canvasMount.className = "canvas-mount";
+root.appendChild(canvasMount);
+var overlay = document.createElement("div");
+overlay.className = "overlay";
+root.appendChild(overlay);
+var touchLayer = document.createElement("div");
+touchLayer.className = "touch-layer";
+root.appendChild(touchLayer);
+var config = {
+  mode: "regatta",
+  playerCount: 1,
+  lighting: "golden"
+};
+var lastHud = null;
+var engine = new BucierzGameEngine(canvasMount, (hud) => {
+  lastHud = hud;
+  renderUi(hud);
+  updateTouchVisibility(hud);
+});
+var touchState = { x: 0, y: 0, action: false, pointerId: -1 };
+function isTouchUiActive() {
+  const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+  const hasTouch = "ontouchstart" in window || navigator.maxTouchPoints > 0;
+  return coarse || hasTouch || window.innerWidth < 900;
+}
+function setupTouchPad() {
+  touchLayer.innerHTML = `
+    <div class="touch-stick" id="t-stick">
+      <span class="t-lbl t-top">Gaz</span>
+      <span class="t-lbl t-bot">Wstecz</span>
+      <span class="t-lbl t-l">L</span>
+      <span class="t-lbl t-r">P</span>
+      <div class="touch-knob" id="t-knob"></div>
+    </div>
+    <button type="button" class="touch-action" id="t-act">
+      <span>BOOST</span>
+      <small>+30%</small>
+    </button>
+  `;
+  const stick = touchLayer.querySelector("#t-stick");
+  const knob = touchLayer.querySelector("#t-knob");
+  const actBtn = touchLayer.querySelector("#t-act");
+  const updateStick = (cx, cy) => {
+    const rect = stick.getBoundingClientRect();
+    const ox = rect.left + rect.width / 2;
+    const oy = rect.top + rect.height / 2;
+    const maxR = rect.width * 0.38;
+    let dx = cx - ox;
+    let dy = cy - oy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = dx / dist * maxR;
+      dy = dy / dist * maxR;
+    }
+    touchState.x = dx / maxR;
+    touchState.y = -dy / maxR;
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    engine.setTouchInput(touchState.x, touchState.y, touchState.action);
+  };
+  stick.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    touchState.pointerId = e.pointerId;
+    stick.setPointerCapture(e.pointerId);
+    updateStick(e.clientX, e.clientY);
+  });
+  stick.addEventListener("pointermove", (e) => {
+    if (touchState.pointerId !== e.pointerId) return;
+    e.preventDefault();
+    updateStick(e.clientX, e.clientY);
+  });
+  const reset = (e) => {
+    if (touchState.pointerId !== e.pointerId) return;
+    touchState.pointerId = -1;
+    touchState.x = 0;
+    touchState.y = 0;
+    knob.style.transform = "translate(0px, 0px)";
+    engine.setTouchInput(0, 0, touchState.action);
+  };
+  stick.addEventListener("pointerup", reset);
+  stick.addEventListener("pointercancel", reset);
+  actBtn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    actBtn.setPointerCapture(e.pointerId);
+    touchState.action = true;
+    actBtn.classList.add("pressed");
+    engine.setTouchInput(touchState.x, touchState.y, true);
+  });
+  const endAct = () => {
+    touchState.action = false;
+    actBtn.classList.remove("pressed");
+    engine.setTouchInput(touchState.x, touchState.y, false);
+  };
+  actBtn.addEventListener("pointerup", endAct);
+  actBtn.addEventListener("pointercancel", endAct);
+}
+setupTouchPad();
+function updateTouchVisibility(hud) {
+  const show = isTouchUiActive() && (hud.phase === "playing" || hud.phase === "countdown");
+  touchLayer.style.display = show ? "flex" : "none";
+}
+window.addEventListener("resize", () => {
+  if (lastHud) updateTouchVisibility(lastHud);
+});
+function fmtTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  const cs = Math.floor(sec % 1 * 100);
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${String(cs).padStart(2, "0")}`;
+}
+function fmtCountdown(sec) {
+  const m = Math.floor(sec / 60);
+  const s = Math.ceil(sec % 60);
+  if (s === 60) return `${String(m + 1).padStart(2, "0")}:00`;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+function renderPlayerCard(pl, mode, right) {
+  const deg = Math.atan2(pl.targetX - pl.x, -(pl.targetZ - pl.z)) * 180 / Math.PI;
+  const warnings = [];
+  if (pl.stunTimer > 0) warnings.push(`Og\u0142uszenie (${pl.stunTimer.toFixed(1)}s)`);
+  if (pl.oilPenaltyTimer > 0) warnings.push("Plama oleju \u2014 spadek mocy");
+  if (pl.inCrosswind) warnings.push("Boczny wiatr w przew\u0119\u017Ceniu");
+  if (pl.inShallows) warnings.push("Mielizna przy trzcinach");
+  if (pl.inSmoke) warnings.push("Zas\u0142ona dymna");
+  if (pl.stage === "foot" && pl.inWater) warnings.push("W wodzie \u2014 p\u0142y\u0144 do \u0142odzi");
+  const warnHtml = warnings.map((w) => `<div class="warn-chip">${w}</div>`).join("");
+  const statHtml = mode === "regatta" ? `<div class="stat-box"><div class="stat-label">Boje</div><div class="stat-val amber">${pl.buoysCleared}/${pl.totalBuoys}</div></div>` : `<div class="stat-box"><div class="stat-label">Za\u0142oga</div><div class="stat-val orange">${pl.carriedSoldiers}/${pl.maxCapacity} \xB7 <span class="emerald">${pl.evacuatedTotal}</span></div></div>`;
+  const boostHtml = pl.boostLevel > 0.04 ? `<div class="boost-wrap">
+           <div class="boost-head"><span>TURBO +30%</span><span class="mono">${Math.round(pl.boostLevel * 100)}%</span></div>
+           <div class="boost-track"><div class="boost-fill" style="width:${Math.min(100, Math.round(pl.boostLevel * 100))}%"></div></div>
+         </div>` : "";
+  return `
+    <div class="player-col ${right ? "align-right" : ""}">
+      ${warnHtml}
+      <div class="hud-card">
+        <div class="hud-card-head">
+          <span class="player-id"><i class="swatch" style="background:${pl.color}"></i>${pl.name}</span>
+          <span class="mono">${pl.stage === "foot" ? "Pomost" : `${pl.speedKmh} km/h`}</span>
+        </div>
+        <div class="hud-card-body">
+          <div class="compass-wrap">
+            <div class="compass-box">
+              <svg viewBox="0 0 24 24" class="compass-arrow" style="transform:rotate(${deg}deg)">
+                <polygon points="12,3 18,19 12,15 6,19" fill="${mode === "regatta" ? "#facc15" : "#f97316"}" />
+              </svg>
+            </div>
+            <div>
+              <div class="target-name">${pl.targetLabel}</div>
+              <div class="mono muted">${pl.targetDistance} m</div>
+            </div>
+          </div>
+          ${statHtml}
+        </div>
+        ${boostHtml}
+      </div>
+    </div>
+  `;
+}
+function drawMinimap(canvas, hud) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  const toMap = (wx, wz) => [
+    (wx + 285) / 565 * (w - 14) + 7,
+    (wz + 270) / 545 * (h - 14) + 7
+  ];
+  ctx.fillStyle = "rgba(10,16,26,0.92)";
+  ctx.fillRect(0, 0, w, h);
+  ctx.beginPath();
+  LAKE_POLYGON.forEach((pt, i) => {
+    const [mx, my] = toMap(pt.x, pt.z);
+    if (i === 0) ctx.moveTo(mx, my);
+    else ctx.lineTo(mx, my);
+  });
+  ctx.closePath();
+  ctx.fillStyle = "rgba(20,74,92,0.88)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(148,163,184,0.45)";
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  const [ix, iy] = toMap(LAKE_ISLET.x, LAKE_ISLET.z);
+  ctx.beginPath();
+  ctx.arc(ix, iy, 3, 0, Math.PI * 2);
+  ctx.fillStyle = "#364d2b";
+  ctx.fill();
+  const pOut = pierLocalToWorld(0, 34);
+  const [p0x, p0y] = toMap(PIER_ORIGIN.x, PIER_ORIGIN.z);
+  const [p1x, p1y] = toMap(pOut.x, pOut.z);
+  ctx.strokeStyle = "#d6b88d";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(p0x, p0y);
+  ctx.lineTo(p1x, p1y);
+  ctx.stroke();
+  if (hud.mode === "regatta") {
+    hud.buoys.forEach((b) => {
+      const [bx, by] = toMap(b.x, b.z);
+      ctx.beginPath();
+      ctx.arc(bx, by, b.isNextForP1 ? 3.8 : 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = b.clearedByP1 ? "#10b981" : b.isNextForP1 ? "#fde047" : "#f59e0b";
+      ctx.fill();
+    });
+  } else {
+    hud.pickups.forEach((pk) => {
+      const [px, py] = toMap(pk.x, pk.z);
+      ctx.beginPath();
+      ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = pk.isAirdrop ? "#fb923c" : "#f97316";
+      ctx.fill();
+      ctx.strokeStyle = pk.isAirdrop ? "#fef08a" : "#ffedd5";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+    hud.mortars.forEach((m) => {
+      const [mx, my] = toMap(m.x, m.z);
+      ctx.beginPath();
+      ctx.arc(mx, my, 4.2, 0, Math.PI * 2);
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    });
+  }
+  hud.aircraft.forEach((ac) => {
+    const [ax, ay] = toMap(ac.x, ac.z);
+    ctx.save();
+    ctx.translate(ax, ay);
+    ctx.rotate(Math.atan2(Math.sin(ac.heading), -Math.cos(ac.heading)));
+    ctx.beginPath();
+    ctx.moveTo(0, -3.5);
+    ctx.lineTo(2.6, 2.6);
+    ctx.lineTo(-2.6, 2.6);
+    ctx.closePath();
+    ctx.fillStyle = ac.kind === "heli" ? "#fde047" : "#e2e8f0";
+    ctx.fill();
+    ctx.restore();
+  });
+  hud.players.forEach((pl) => {
+    const [rx, ry] = toMap(pl.x, pl.z);
+    ctx.save();
+    ctx.translate(rx, ry);
+    ctx.rotate(Math.atan2(Math.sin(pl.heading), -Math.cos(pl.heading)));
+    ctx.beginPath();
+    ctx.moveTo(0, -5);
+    ctx.lineTo(3.6, 4);
+    ctx.lineTo(-3.6, 4);
+    ctx.closePath();
+    ctx.fillStyle = pl.color;
+    ctx.fill();
+    ctx.restore();
+  });
+}
+function renderUi(hud) {
+  if (hud.phase === "menu") {
+    const controlsHtml = config.playerCount === 1 ? `<div class="controls-help">
+             <div><strong class="sky">Aktywne sterowanie (Mjr Gracz 1):</strong> WASD lub Strza\u0142ki (ruch / ster) \xB7 Spacja lub Enter (dopalacz +30% / sprint)</div>
+             <div>Automatyczne wej\u015Bcie do \u0142odzi przy boksie \xB7 Przeciwnikiem kieruje Bot \xB7 Telefon: pad + BOOST +30% \xB7 Kamera: K\xF3\u0142ko / +/-</div>
+           </div>` : `<div class="controls-help">
+             <div><strong class="sky">Gracz 1 (lewy):</strong> WASD + Spacja (+30%) \xB7 <strong class="orange">Gracz 2 (prawy):</strong> Strza\u0142ki + Enter (+30%)</div>
+             <div>Automatyczne wej\u015Bcie do \u0142odzi \xB7 Kamera: K\xF3\u0142ko myszy lub +/- \xB7 M (d\u017Awi\u0119k)</div>
+           </div>`;
+    overlay.innerHTML = `
+      <div class="menu-backdrop">
+        <div class="menu-panel">
+          <div class="menu-head">
+            <div>
+              <div class="kicker">Poligon Drawski \xB7 Oleszno \xB7 Jezioro Bucierz Du\u017Cy</div>
+              <h1>GO Officer!</h1>
+            </div>
+          </div>
+
+          <div class="section-label">Wybierz tryb misji</div>
+          <div class="grid-2">
+            <button class="choice-card ${config.mode === "regatta" ? "active-amber" : ""}" data-mode="regatta">
+              <div class="choice-title">Regaty wok\xF3\u0142 Bucierza</div>
+              <p>Sprint po kratowym pomo\u015Bcie w Olesznie, okr\u0105\u017Cenie 7 \u017C\xF3\u0142tych boi przez przew\u0119\u017Cenie i powr\xF3t do boksu.</p>
+            </button>
+            <button class="choice-card ${config.mode === "evacuation" ? "active-orange" : ""}" data-mode="evacuation">
+              <div class="choice-title">Ewakuacja Desantu</div>
+              <p>3-minutowa akcja bojowa. Podejmuj \u017Co\u0142nierzy z zatoczek i zrzut\xF3w spadochronowych (maks. 6 na pok\u0142adzie) i wyhamuj przy pomo\u015Bcie.</p>
+            </button>
+          </div>
+
+          <div class="grid-2 mt-16">
+            <div>
+              <div class="section-label">Liczba graczy</div>
+              <div class="grid-2">
+                <button class="seg-btn ${config.playerCount === 1 ? "active-sky" : ""}" data-players="1">1 Gracz vs Bot</button>
+                <button class="seg-btn ${config.playerCount === 2 ? "active-sky" : ""}" data-players="2">2 Graczy (1 ekran)</button>
+              </div>
+            </div>
+            <div>
+              <div class="section-label">O\u015Bwietlenie i pora dnia</div>
+              <div class="grid-3">
+                <button class="seg-btn ${config.lighting === "golden" ? "active-amber" : ""}" data-light="golden">Z\u0142ota Godzina</button>
+                <button class="seg-btn ${config.lighting === "mist" ? "active-slate" : ""}" data-light="mist">Poranna Mg\u0142a</button>
+                <button class="seg-btn ${config.lighting === "dusk" ? "active-indigo" : ""}" data-light="dusk">Zmierzch</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="menu-foot">
+            ${controlsHtml}
+            <button class="cta-btn" id="btn-start">Rozpocznij gr\u0119</button>
+          </div>
+        </div>
+      </div>
+    `;
+    overlay.querySelectorAll("[data-mode]").forEach((el) => {
+      el.addEventListener("click", () => {
+        config.mode = el.getAttribute("data-mode");
+        renderUi(hud);
+      });
+    });
+    overlay.querySelectorAll("[data-players]").forEach((el) => {
+      el.addEventListener("click", () => {
+        config.playerCount = Number(el.getAttribute("data-players"));
+        renderUi(hud);
+      });
+    });
+    overlay.querySelectorAll("[data-light]").forEach((el) => {
+      el.addEventListener("click", () => {
+        config.lighting = el.getAttribute("data-light");
+        engine.setLighting(config.lighting);
+        renderUi(hud);
+      });
+    });
+    overlay.querySelector("#btn-start")?.addEventListener("click", () => engine.startGame(config));
+    return;
+  }
+  const p1 = hud.players[0];
+  const p2 = hud.players[1];
+  const isSplit = hud.playerCount === 2;
+  const isMobile = window.innerWidth < 640;
+  const isIntro = hud.phase === "intro";
+  const clockStr = hud.mode === "regatta" ? fmtTime(hud.elapsedTime) : fmtCountdown(hud.remainingTime);
+  let centerBanner = "";
+  if (isIntro) {
+    centerBanner = `<div class="intro-banner"><div class="kicker">Mjr [Gracz 1] \xB7 Pomost w Olesznie</div><div class="title">Zrzut desantu na Jezioro Bucierz Du\u017Cy</div><div class="sub">Po sygnale biegnij po k\u0142adce \u2014 wej\u015Bcie do motor\xF3wki nast\u0105pi automatycznie</div></div>`;
+  } else if (hud.goBannerTimer > 0) {
+    centerBanner = `<div class="go-banner">GO Officer!</div>`;
+  } else if (hud.phase === "countdown") {
+    centerBanner = `<div class="countdown-big">${hud.countdownValue > 0 ? hud.countdownValue : "START!"}</div>`;
+  }
+  let summaryHtml = "";
+  if (hud.phase === "finished") {
+    const rows = hud.players.map(
+      (pl) => `<div class="sum-row"><span><i class="swatch" style="background:${pl.color}"></i>${pl.name}</span><span class="mono">${hud.mode === "regatta" ? pl.finishTime !== null ? fmtTime(pl.finishTime) : `Boje ${pl.buoysCleared}/${pl.totalBuoys}` : `${pl.evacuatedTotal} ewakuowanych`}</span></div>`
+    ).join("");
+    summaryHtml = `
+      <div class="menu-backdrop">
+        <div class="summary-panel">
+          <div class="kicker">${hud.mode === "regatta" ? "Regaty wok\xF3\u0142 Bucierza" : "Ewakuacja Desantu"}</div>
+          <h2>${hud.winnerId === 0 ? "Remis na Jeziorze Bucierz" : `Zwyci\u0119zca: ${hud.winnerName}`}</h2>
+          <p class="muted">${hud.finishReason}</p>
+          <div class="sum-list">${rows}</div>
+          <div class="sum-actions">
+            <button class="seg-btn" id="btn-menu">Menu g\u0142\xF3wne</button>
+            <button class="cta-btn" id="btn-rematch">Rewan\u017C</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  const mmSize = isMobile ? 104 : 160;
+  const minimapHtml = `
+    <div class="minimap-box">
+      ${isMobile ? "" : '<div class="minimap-head"><span>Jezioro Bucierz Du\u017Cy</span><span>Oleszno</span></div>'}
+      <canvas id="minimap-canvas" width="${mmSize}" height="${mmSize}"></canvas>
+    </div>
+  `;
+  overlay.innerHTML = `
+    <div class="hud-shell">
+      ${isSplit && !isIntro ? '<div class="split-divider"></div>' : ""}
+      <div class="hud-top">
+        <div class="hud-left-col">
+          <div class="hud-pill">
+            <span class="title amber">GO Officer!</span>
+            <span class="sep">\xB7</span>
+            <span class="title">${hud.mode === "regatta" ? "Regaty" : "Ewakuacja"}</span>
+            <span class="sep">\xB7</span>
+            <span class="mono">${clockStr}</span>
+          </div>
+          ${!isIntro && isMobile && p1 ? renderPlayerCard(p1, hud.mode, false) : ""}
+        </div>
+        <div class="hud-right-col">
+          <div class="hud-actions">
+            <button class="icon-btn" id="btn-mute">${hud.muted ? "OFF" : "ON"}</button>
+            <button class="icon-btn" id="btn-exit">Menu</button>
+          </div>
+          ${!isIntro && isMobile ? minimapHtml : ""}
+        </div>
+      </div>
+
+      ${centerBanner}
+
+      ${!isIntro && !isMobile ? `<div class="hud-bottom">
+              ${p1 ? renderPlayerCard(p1, hud.mode, false) : ""}
+              <div class="hud-right">
+                ${minimapHtml}
+                ${isSplit && p2 ? renderPlayerCard(p2, hud.mode, true) : ""}
+              </div>
+            </div>` : isIntro ? "" : "<div></div>"}
+    </div>
+    ${isIntro ? '<button type="button" class="skip-btn" id="btn-skip">Pomi\u0144 [Spacja/Tap]</button>' : ""}
+    ${summaryHtml}
+  `;
+  const mm = overlay.querySelector("#minimap-canvas");
+  if (mm) drawMinimap(mm, hud);
+  overlay.querySelector("#btn-mute")?.addEventListener("click", () => engine.toggleMute());
+  overlay.querySelector("#btn-exit")?.addEventListener("click", () => engine.returnToMenu());
+  overlay.querySelector("#btn-skip")?.addEventListener("click", () => engine.skipIntro());
+  overlay.querySelector("#btn-menu")?.addEventListener("click", () => engine.returnToMenu());
+  overlay.querySelector("#btn-rematch")?.addEventListener("click", () => engine.startGame(config));
+}
+if (lastHud) renderUi(lastHud);
+
+  </script>
+</body>
+</html>

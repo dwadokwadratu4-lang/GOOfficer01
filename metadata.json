@@ -1,0 +1,6 @@
+{
+  "name": "Jeziora Bucierz",
+  "description": "Taktyczna gra motorówkowa 2.5D osadzona na Jeziorze Bucierz Duży i pomoście w Olesznie na Poligonie Drawskim.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
