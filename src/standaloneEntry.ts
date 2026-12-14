@@ -1,6 +1,12 @@
 import { BucierzGameEngine } from './game/engine';
-import { LAKE_ISLET, LAKE_POLYGON, PIER_ORIGIN, pierLocalToWorld } from './game/lakeGeography';
-import type { GameConfig, HudSnapshot, PlayerHudState } from './game/types';
+import {
+  BOAT_SLIPS,
+  LAKE_ISLET,
+  LAKE_POLYGON,
+  PIER_ORIGIN,
+  pierLocalToWorld,
+} from './game/lakeGeography';
+import type { GameConfig, HudSnapshot, PlayerHudState, RivalMode } from './game/types';
 
 const root = document.getElementById('app')!;
 const canvasMount = document.createElement('div');
@@ -15,8 +21,9 @@ const touchLayer = document.createElement('div');
 touchLayer.className = 'touch-layer';
 root.appendChild(touchLayer);
 
-let config: GameConfig = {
+const config: GameConfig = {
   mode: 'regatta',
+  rival: 'solo',
   playerCount: 1,
   lighting: 'golden',
 };
@@ -29,6 +36,11 @@ const engine = new BucierzGameEngine(canvasMount, (hud) => {
 });
 
 const touchState = { x: 0, y: 0, action: false, pointerId: -1 };
+
+function isSplitAllowed(): boolean {
+  const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+  return !coarse && window.innerWidth >= 900;
+}
 
 function isTouchUiActive(): boolean {
   const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
@@ -119,6 +131,11 @@ function updateTouchVisibility(hud: HudSnapshot): void {
 }
 
 window.addEventListener('resize', () => {
+  if (!isSplitAllowed() && config.rival === 'split') {
+    config.rival = 'solo';
+    config.playerCount = 1;
+    if (lastHud && lastHud.phase === 'menu') renderUi(lastHud);
+  }
   if (lastHud) updateTouchVisibility(lastHud);
 });
 
@@ -189,19 +206,20 @@ function renderPlayerCard(pl: PlayerHudState, mode: HudSnapshot['mode'], right: 
   `;
 }
 
-function drawMinimap(canvas: HTMLCanvasElement, hud: HudSnapshot): void {
+function drawMinimap(canvas: HTMLCanvasElement, hud: HudSnapshot, compact: boolean): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const w = canvas.width;
   const h = canvas.height;
   ctx.clearRect(0, 0, w, h);
 
+  const pad = compact ? 7 : 10;
   const toMap = (wx: number, wz: number): [number, number] => [
-    ((wx + 285) / 565) * (w - 14) + 7,
-    ((wz + 270) / 545) * (h - 14) + 7,
+    ((wx + 285) / 565) * (w - pad * 2) + pad,
+    ((wz + 270) / 545) * (h - pad * 2) + pad,
   ];
 
-  ctx.fillStyle = 'rgba(10,16,26,0.92)';
+  ctx.fillStyle = 'rgba(10,16,26,0.94)';
   ctx.fillRect(0, 0, w, h);
 
   ctx.beginPath();
@@ -211,53 +229,81 @@ function drawMinimap(canvas: HTMLCanvasElement, hud: HudSnapshot): void {
     else ctx.lineTo(mx, my);
   });
   ctx.closePath();
-  ctx.fillStyle = 'rgba(20,74,92,0.88)';
+  ctx.fillStyle = 'rgba(20,78,98,0.9)';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(148,163,184,0.45)';
-  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = 'rgba(203,213,225,0.55)';
+  ctx.lineWidth = 1.5;
   ctx.stroke();
 
   const [ix, iy] = toMap(LAKE_ISLET.x, LAKE_ISLET.z);
   ctx.beginPath();
-  ctx.arc(ix, iy, 3, 0, Math.PI * 2);
-  ctx.fillStyle = '#364d2b';
+  ctx.arc(ix, iy, compact ? 3.2 : 4.8, 0, Math.PI * 2);
+  ctx.fillStyle = '#425e33';
   ctx.fill();
 
-  const pOut = pierLocalToWorld(0, 34);
-  const [p0x, p0y] = toMap(PIER_ORIGIN.x, PIER_ORIGIN.z);
-  const [p1x, p1y] = toMap(pOut.x, pOut.z);
-  ctx.strokeStyle = '#d6b88d';
-  ctx.lineWidth = 2.5;
+  const drawSeg = (a: { x: number; z: number }, b: { x: number; z: number }) => {
+    const [ax, ay] = toMap(a.x, a.z);
+    const [bx, by] = toMap(b.x, b.z);
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+  };
+  ctx.strokeStyle = '#e7cba0';
+  ctx.lineWidth = compact ? 1.8 : 2.5;
+  drawSeg(pierLocalToWorld(-15, 0), pierLocalToWorld(-15, 35));
+  drawSeg(pierLocalToWorld(15, 0), pierLocalToWorld(15, 35));
+  drawSeg(pierLocalToWorld(-15, 35), pierLocalToWorld(15, 35));
+  drawSeg(pierLocalToWorld(-15, 17.5), pierLocalToWorld(15, 17.5));
+
+  const [slipX, slipY] = toMap(BOAT_SLIPS.p1.x, BOAT_SLIPS.p1.z);
   ctx.beginPath();
-  ctx.moveTo(p0x, p0y);
-  ctx.lineTo(p1x, p1y);
-  ctx.stroke();
+  ctx.arc(slipX, slipY, compact ? 2.4 : 3.2, 0, Math.PI * 2);
+  ctx.fillStyle = '#38bdf8';
+  ctx.fill();
 
   if (hud.mode === 'regatta') {
     hud.buoys.forEach((b) => {
       const [bx, by] = toMap(b.x, b.z);
+      const r = b.isNextForP1 ? (compact ? 4.4 : 6.0) : compact ? 2.8 : 3.8;
+      if (b.isNextForP1) {
+        ctx.beginPath();
+        ctx.arc(bx, by, r + 2.8, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(253,224,71,0.75)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
       ctx.beginPath();
-      ctx.arc(bx, by, b.isNextForP1 ? 3.8 : 2.5, 0, Math.PI * 2);
+      ctx.arc(bx, by, r, 0, Math.PI * 2);
       ctx.fillStyle = b.clearedByP1 ? '#10b981' : b.isNextForP1 ? '#fde047' : '#f59e0b';
       ctx.fill();
+      ctx.strokeStyle = b.isNextForP1 ? '#ffffff' : '#0f172a';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
     });
   } else {
     hud.pickups.forEach((pk) => {
       const [px, py] = toMap(pk.x, pk.z);
+      const r = compact ? 3.8 : 5.2;
       ctx.beginPath();
-      ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+      ctx.arc(px, py, r + 2.2, 0, Math.PI * 2);
+      ctx.strokeStyle = pk.isAirdrop ? 'rgba(254,240,138,0.85)' : 'rgba(251,146,60,0.7)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
       ctx.fillStyle = pk.isAirdrop ? '#fb923c' : '#f97316';
       ctx.fill();
-      ctx.strokeStyle = pk.isAirdrop ? '#fef08a' : '#ffedd5';
+      ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1;
       ctx.stroke();
     });
     hud.mortars.forEach((m) => {
       const [mx, my] = toMap(m.x, m.z);
       ctx.beginPath();
-      ctx.arc(mx, my, 4.2, 0, Math.PI * 2);
+      ctx.arc(mx, my, compact ? 4.2 : 5.8, 0, Math.PI * 2);
       ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1.5;
       ctx.stroke();
     });
   }
@@ -267,10 +313,11 @@ function drawMinimap(canvas: HTMLCanvasElement, hud: HudSnapshot): void {
     ctx.save();
     ctx.translate(ax, ay);
     ctx.rotate(Math.atan2(Math.sin(ac.heading), -Math.cos(ac.heading)));
+    const s = compact ? 1.15 : 1.35;
     ctx.beginPath();
-    ctx.moveTo(0, -3.5);
-    ctx.lineTo(2.6, 2.6);
-    ctx.lineTo(-2.6, 2.6);
+    ctx.moveTo(0, -4.5 * s);
+    ctx.lineTo(3.4 * s, 3.2 * s);
+    ctx.lineTo(-3.4 * s, 3.2 * s);
     ctx.closePath();
     ctx.fillStyle = ac.kind === 'heli' ? '#fde047' : '#e2e8f0';
     ctx.fill();
@@ -279,75 +326,104 @@ function drawMinimap(canvas: HTMLCanvasElement, hud: HudSnapshot): void {
 
   hud.players.forEach((pl) => {
     const [rx, ry] = toMap(pl.x, pl.z);
+    const s = compact ? 1.05 : 1.3;
     ctx.save();
     ctx.translate(rx, ry);
     ctx.rotate(Math.atan2(Math.sin(pl.heading), -Math.cos(pl.heading)));
+
     ctx.beginPath();
-    ctx.moveTo(0, -5);
-    ctx.lineTo(3.6, 4);
-    ctx.lineTo(-3.6, 4);
+    ctx.moveTo(0, -5 * s);
+    ctx.lineTo(0, -16 * s);
+    ctx.strokeStyle = 'rgba(255,255,255,0.72)';
+    ctx.lineWidth = compact ? 1.4 : 1.8;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(0, -7.5 * s);
+    ctx.lineTo(5.2 * s, 5.5 * s);
+    ctx.lineTo(0, 2.8 * s);
+    ctx.lineTo(-5.2 * s, 5.5 * s);
     ctx.closePath();
     ctx.fillStyle = pl.color;
     ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
     ctx.restore();
   });
+
+  void PIER_ORIGIN;
 }
 
 function renderUi(hud: HudSnapshot): void {
   if (hud.phase === 'menu') {
+    if (!isSplitAllowed() && config.rival === 'split') {
+      config.rival = 'solo';
+      config.playerCount = 1;
+    }
+
     const controlsHtml =
-      config.playerCount === 1
-        ? `<div class="controls-help">
-             <div><strong class="sky">Aktywne sterowanie (Mjr Gracz 1):</strong> WASD lub Strzałki (ruch / ster) · Spacja lub Enter (dopalacz +30% / sprint)</div>
-             <div>Automatyczne wejście do łodzi przy boksie · Przeciwnikiem kieruje Bot · Telefon: pad + BOOST +30% · Kamera: Kółko / +/-</div>
-           </div>`
-        : `<div class="controls-help">
+      config.rival === 'split'
+        ? `<div class="controls-box">
              <div><strong class="sky">Gracz 1 (lewy):</strong> WASD + Spacja (+30%) · <strong class="orange">Gracz 2 (prawy):</strong> Strzałki + Enter (+30%)</div>
              <div>Automatyczne wejście do łodzi · Kamera: Kółko myszy lub +/- · M (dźwięk)</div>
+           </div>`
+        : `<div class="controls-box">
+             <div><strong class="sky">Sterowanie (${config.rival === 'solo' ? 'Solo na czas' : 'Mjr vs Bot'}):</strong> WASD / Strzałki lub pad · Spacja / Enter / BOOST (+30%)</div>
+             <div>Automatyczne wejście do motorówki przy boksie · Kamera: Kółko / +/-</div>
            </div>`;
 
     overlay.innerHTML = `
       <div class="menu-backdrop">
         <div class="menu-panel">
           <div class="menu-head">
-            <div>
-              <div class="kicker">Poligon Drawski · Oleszno · Jezioro Bucierz Duży</div>
-              <h1>GO Officer!</h1>
-            </div>
+            <div class="kicker">Poligon Drawski · Oleszno · Jezioro Bucierz Duży</div>
+            <h1>GO Officer!</h1>
           </div>
 
-          <div class="section-label">Wybierz tryb misji</div>
-          <div class="grid-2">
-            <button class="choice-card ${config.mode === 'regatta' ? 'active-amber' : ''}" data-mode="regatta">
-              <div class="choice-title">Regaty wokół Bucierza</div>
-              <p>Sprint po kratowym pomoście w Olesznie, okrążenie 7 żółtych boi przez przewężenie i powrót do boksu.</p>
-            </button>
-            <button class="choice-card ${config.mode === 'evacuation' ? 'active-orange' : ''}" data-mode="evacuation">
-              <div class="choice-title">Ewakuacja Desantu</div>
-              <p>3-minutowa akcja bojowa. Podejmuj żołnierzy z zatoczek i zrzutów spadochronowych (maks. 6 na pokładzie) i wyhamuj przy pomoście.</p>
-            </button>
-          </div>
+          <div class="menu-body">
+            <div class="section-label">Wybierz tryb misji</div>
+            <div class="grid-2">
+              <button class="choice-card ${config.mode === 'regatta' ? 'active-amber' : ''}" data-mode="regatta">
+                <div class="choice-title">Regaty wokół Bucierza</div>
+                <p>Okrąż 7 żółtych boi przez przewężenie i wróć do boksu na molo w Olesznie.</p>
+              </button>
+              <button class="choice-card ${config.mode === 'evacuation' ? 'active-orange' : ''}" data-mode="evacuation">
+                <div class="choice-title">Ewakuacja Desantu</div>
+                <p>3-minutowa akcja: podejmuj żołnierzy z zatoczek oraz zrzutów i wyhamuj przy molo.</p>
+              </button>
+            </div>
 
-          <div class="grid-2 mt-16">
-            <div>
-              <div class="section-label">Liczba graczy</div>
-              <div class="grid-2">
-                <button class="seg-btn ${config.playerCount === 1 ? 'active-sky' : ''}" data-players="1">1 Gracz vs Bot</button>
-                <button class="seg-btn ${config.playerCount === 2 ? 'active-sky' : ''}" data-players="2">2 Graczy (1 ekran)</button>
+            <div class="grid-2 mt-12">
+              <div>
+                <div class="section-label">Tryb rywalizacji</div>
+                <div class="${isSplitAllowed() ? 'grid-3' : 'grid-2'}">
+                  <button class="seg-btn ${config.rival === 'solo' ? 'active-sky' : ''}" data-rival="solo">Solo — na czas</button>
+                  <button class="seg-btn ${config.rival === 'bot' ? 'active-sky' : ''}" data-rival="bot">1 Gracz vs Bot</button>
+                  <button class="seg-btn desktop-only ${config.rival === 'split' ? 'active-sky' : ''}" data-rival="split">2 Graczy</button>
+                </div>
+              </div>
+              <div>
+                <div class="section-label">Oświetlenie i pora dnia</div>
+                <div class="grid-3">
+                  <button class="seg-btn ${config.lighting === 'golden' ? 'active-amber' : ''}" data-light="golden">Złota</button>
+                  <button class="seg-btn ${config.lighting === 'mist' ? 'active-slate' : ''}" data-light="mist">Mgła</button>
+                  <button class="seg-btn ${config.lighting === 'dusk' ? 'active-indigo' : ''}" data-light="dusk">Zmierzch</button>
+                </div>
               </div>
             </div>
-            <div>
-              <div class="section-label">Oświetlenie i pora dnia</div>
-              <div class="grid-3">
-                <button class="seg-btn ${config.lighting === 'golden' ? 'active-amber' : ''}" data-light="golden">Złota Godzina</button>
-                <button class="seg-btn ${config.lighting === 'mist' ? 'active-slate' : ''}" data-light="mist">Poranna Mgła</button>
-                <button class="seg-btn ${config.lighting === 'dusk' ? 'active-indigo' : ''}" data-light="dusk">Zmierzch</button>
-              </div>
-            </div>
+
+            ${controlsHtml}
           </div>
 
           <div class="menu-foot">
-            ${controlsHtml}
+            <div class="menu-foot-note">${
+              config.rival === 'solo'
+                ? 'Solo — Wyścig z czasem na Jeziorze Bucierz Duży'
+                : config.rival === 'bot'
+                  ? 'Pojedynek z Botem (Komandor)'
+                  : 'Tryb 2 Graczy na jednym ekranie'
+            }</div>
             <button class="cta-btn" id="btn-start">Rozpocznij grę</button>
           </div>
         </div>
@@ -360,9 +436,11 @@ function renderUi(hud: HudSnapshot): void {
         renderUi(hud);
       });
     });
-    overlay.querySelectorAll('[data-players]').forEach((el) => {
+    overlay.querySelectorAll('[data-rival]').forEach((el) => {
       el.addEventListener('click', () => {
-        config.playerCount = Number(el.getAttribute('data-players')) as 1 | 2;
+        const nextRival = el.getAttribute('data-rival') as RivalMode;
+        config.rival = nextRival;
+        config.playerCount = nextRival === 'split' ? 2 : 1;
         renderUi(hud);
       });
     });
@@ -382,13 +460,32 @@ function renderUi(hud: HudSnapshot): void {
   const isSplit = hud.playerCount === 2;
   const isMobile = window.innerWidth < 640;
   const isIntro = hud.phase === 'intro';
-  const clockStr = hud.mode === 'regatta' ? fmtTime(hud.elapsedTime) : fmtCountdown(hud.remainingTime);
+  const clockStr =
+    hud.mode === 'regatta' ? fmtTime(hud.elapsedTime) : fmtCountdown(hud.remainingTime);
 
   let centerBanner = '';
   if (isIntro) {
-    centerBanner = `<div class="intro-banner"><div class="kicker">Mjr [Gracz 1] · Pomost w Olesznie</div><div class="title">Zrzut desantu na Jezioro Bucierz Duży</div><div class="sub">Po sygnale biegnij po kładce — wejście do motorówki nastąpi automatycznie</div></div>`;
+    const cap =
+      hud.introTimer < 2.0
+        ? {
+            k: 'Jezioro Bucierz Duży · Poligon Drawski',
+            t: 'Przelot śmigłowców nad przewężeniem w stronę Oleszna',
+            s: 'Operacja wsparcia desantu rozpoczyna się na Twoich oczach',
+          }
+        : hud.introTimer < 4.0
+          ? {
+              k: 'Mjr [Gracz 1] · Pomost w Olesznie',
+              t: 'Zrzut spadochroniarzy na taflę jeziora',
+              s: 'Major obserwuje lądowanie desantu w zatoczkach',
+            }
+          : {
+              k: 'Sygnał startowy',
+              t: 'GO OFFICER! Ruszaj po deskach do motorówki!',
+              s: 'Wejście do łodzi przy boksie nastąpi automatycznie',
+            };
+    centerBanner = `<div class="intro-banner"><div class="kicker">${cap.k}</div><div class="title">${cap.t}</div><div class="sub">${cap.s}</div></div>`;
   } else if (hud.goBannerTimer > 0) {
-    centerBanner = `<div class="go-banner">GO Officer!</div>`;
+    centerBanner = `<div class="go-banner">GO OFFICER!</div>`;
   } else if (hud.phase === 'countdown') {
     centerBanner = `<div class="countdown-big">${hud.countdownValue > 0 ? hud.countdownValue : 'START!'}</div>`;
   }
@@ -409,8 +506,8 @@ function renderUi(hud: HudSnapshot): void {
     summaryHtml = `
       <div class="menu-backdrop">
         <div class="summary-panel">
-          <div class="kicker">${hud.mode === 'regatta' ? 'Regaty wokół Bucierza' : 'Ewakuacja Desantu'}</div>
-          <h2>${hud.winnerId === 0 ? 'Remis na Jeziorze Bucierz' : `Zwycięzca: ${hud.winnerName}`}</h2>
+          <div class="kicker">${hud.mode === 'regatta' ? 'Regaty wokół Bucierza' : 'Ewakuacja Desantu'}${hud.rival === 'solo' ? ' · Solo na czas' : ''}</div>
+          <h2>${hud.rival === 'solo' ? 'Misja zakończona' : hud.winnerId === 0 ? 'Remis na Jeziorze Bucierz' : `Zwycięzca: ${hud.winnerName}`}</h2>
           <p class="muted">${hud.finishReason}</p>
           <div class="sum-list">${rows}</div>
           <div class="sum-actions">
@@ -422,10 +519,10 @@ function renderUi(hud: HudSnapshot): void {
     `;
   }
 
-  const mmSize = isMobile ? 104 : 160;
+  const mmSize = isMobile ? 144 : isSplit ? 190 : 228;
   const minimapHtml = `
     <div class="minimap-box">
-      ${isMobile ? '' : '<div class="minimap-head"><span>Jezioro Bucierz Duży</span><span>Oleszno</span></div>'}
+      <div class="minimap-head"><span>Bucierz Duży</span><span class="amber">Oleszno</span></div>
       <canvas id="minimap-canvas" width="${mmSize}" height="${mmSize}"></canvas>
     </div>
   `;
@@ -449,7 +546,7 @@ function renderUi(hud: HudSnapshot): void {
             <button class="icon-btn" id="btn-mute">${hud.muted ? 'OFF' : 'ON'}</button>
             <button class="icon-btn" id="btn-exit">Menu</button>
           </div>
-          ${!isIntro && isMobile ? minimapHtml : ''}
+          ${!isIntro ? minimapHtml : ''}
         </div>
       </div>
 
@@ -459,10 +556,7 @@ function renderUi(hud: HudSnapshot): void {
         !isIntro && !isMobile
           ? `<div class="hud-bottom">
               ${p1 ? renderPlayerCard(p1, hud.mode, false) : ''}
-              <div class="hud-right">
-                ${minimapHtml}
-                ${isSplit && p2 ? renderPlayerCard(p2, hud.mode, true) : ''}
-              </div>
+              ${isSplit && p2 ? renderPlayerCard(p2, hud.mode, true) : ''}
             </div>`
           : isIntro
             ? ''
@@ -474,7 +568,7 @@ function renderUi(hud: HudSnapshot): void {
   `;
 
   const mm = overlay.querySelector('#minimap-canvas') as HTMLCanvasElement | null;
-  if (mm) drawMinimap(mm, hud);
+  if (mm) drawMinimap(mm, hud, isMobile);
 
   overlay.querySelector('#btn-mute')?.addEventListener('click', () => engine.toggleMute());
   overlay.querySelector('#btn-exit')?.addEventListener('click', () => engine.returnToMenu());

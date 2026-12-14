@@ -8,6 +8,7 @@ import { TouchControls } from './components/TouchControls';
 
 const INITIAL_CONFIG: GameConfig = {
   mode: 'regatta',
+  rival: 'solo',
   playerCount: 1,
   lighting: 'golden',
 };
@@ -31,11 +32,31 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    const syncNarrowMode = () => {
+      const isNarrow =
+        window.innerWidth < 900 ||
+        (window.matchMedia?.('(pointer: coarse)').matches ?? false);
+      if (isNarrow) {
+        setConfig((prev) =>
+          prev.rival === 'split' ? { ...prev, rival: 'solo', playerCount: 1 } : prev,
+        );
+      }
+    };
+    syncNarrowMode();
+    window.addEventListener('resize', syncNarrowMode);
+    return () => window.removeEventListener('resize', syncNarrowMode);
+  }, []);
+
   const handleChangeConfig = useCallback(
     (next: GameConfig) => {
-      setConfig(next);
-      if (engineRef.current && next.lighting !== config.lighting) {
-        engineRef.current.setLighting(next.lighting);
+      const normalized: GameConfig = {
+        ...next,
+        playerCount: next.rival === 'split' ? 2 : 1,
+      };
+      setConfig(normalized);
+      if (engineRef.current && normalized.lighting !== config.lighting) {
+        engineRef.current.setLighting(normalized.lighting);
       }
     },
     [config.lighting],
@@ -64,7 +85,7 @@ export default function App() {
   const phase = hud?.phase ?? 'menu';
 
   return (
-    <div className="relative w-full h-full overflow-hidden bg-slate-950 touch-none">
+    <div className="relative w-full h-[100dvh] overflow-hidden bg-slate-950 touch-none">
       {/* Isolated WebGL canvas mount */}
       <div ref={mountRef} className="w-full h-full touch-none" />
 

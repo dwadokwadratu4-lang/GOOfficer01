@@ -28,6 +28,7 @@ export interface CharacterModelHandle {
   rightLeg: THREE.Mesh;
   leftArm: THREE.Mesh;
   rightArm: THREE.Mesh;
+  binoculars: THREE.Group;
 }
 
 export interface BuoyModelHandle {
@@ -143,6 +144,26 @@ export function createCharacterModel(
   rightArm.castShadow = true;
   group.add(rightArm);
 
+  // Tactical binoculars attached to Major's right hand (shown during Shot 2 of intro)
+  const binoculars = new THREE.Group();
+  const binMat = new THREE.MeshStandardMaterial({ color: 0x181c22, roughness: 0.4, metalness: 0.65 });
+  const lensMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.15, metalness: 0.8 });
+  for (const bx of [-0.075, 0.075]) {
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.2, 8), binMat);
+    tube.rotation.x = Math.PI / 2;
+    tube.position.set(bx, 0, 0);
+    binoculars.add(tube);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.04, 8), lensMat);
+    lens.position.set(bx, 0, 0.102);
+    binoculars.add(lens);
+  }
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.08), binMat);
+  binoculars.add(bridge);
+  binoculars.position.set(-0.18, -0.54, 0.12);
+  binoculars.rotation.x = Math.PI / 2;
+  binoculars.visible = false;
+  rightArm.add(binoculars);
+
   // Head + Helmet (with gold officer crest if Major)
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), skinMat);
   head.position.set(0, 1.72, 0);
@@ -166,7 +187,7 @@ export function createCharacterModel(
     group.add(crest);
   }
 
-  return { group, leftLeg, rightLeg, leftArm, rightArm };
+  return { group, leftLeg, rightLeg, leftArm, rightArm, binoculars };
 }
 
 // Create composite 9-part tactical motorboat with 6 seated passenger slots
@@ -407,33 +428,31 @@ export function createOlesznoPier(
     pierGroup.add(rim);
   };
 
-  // 1. Shore entrance concrete/timber apron
-  const apron = new THREE.Mesh(
-    new THREE.BoxGeometry(36, 0.35, 4.2),
-    new THREE.MeshStandardMaterial({ color: 0x9b9282, roughness: 0.9 }),
-  );
-  apron.position.set(0, 0.55, 0.2);
-  apron.receiveShadow = true;
-  pierGroup.add(apron);
+  // 1. Two shore abutment anchor pads where the parallel arms meet the sandy beach
+  const apronMat = new THREE.MeshStandardMaterial({ color: 0x9b9282, roughness: 0.9 });
+  for (const armU of [-15.0, 15.0]) {
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.35, 4.2), apronMat);
+    pad.position.set(armU, 0.55, 0.2);
+    pad.receiveShadow = true;
+    pierGroup.add(pad);
+  }
 
-  // 2. Left outer arm (u = -15, v = 0..36)
-  addWalkway(-15.0, 18.0, 2.9, 36.0);
-  // 3. Right outer arm (u = +15, v = 0..36)
-  addWalkway(15.0, 18.0, 2.9, 36.0);
-  // 4. Central spine dividing the lattice into 4 water chambers (u = 0, v = 0..36)
-  addWalkway(0, 18.0, 2.8, 36.0);
-  // 5. Middle cross-walkway (u = -16.5..16.5, v = 17.5)
+  // 2. Left outer arm of square-A (u = -15, v = -1..36)
+  addWalkway(-15.0, 17.5, 2.9, 37.0);
+  // 3. Right outer arm of square-A (u = +15, v = -1..36)
+  addWalkway(15.0, 17.5, 2.9, 37.0);
+  // 4. Single middle crossbar ("belka litery A", u = -16.5..16.5, v = 17.5)
   addWalkway(0, 17.5, 33.0, 2.8);
-  // 6. Outer front walkway (u = -16.5..16.5, v = 34.5)
+  // 5. Outer front walkway (u = -16.5..16.5, v = 34.5)
   addWalkway(0, 34.5, 33.0, 2.9);
 
-  // Pilings into lakebed along grid intersections & spans
+  // Pilings into lakebed along the preserved square-A arms and crossbars only
   const pilingGeo = new THREE.CylinderGeometry(0.18, 0.22, 3.6, 8);
-  const uCoords = [-16.2, -13.8, -7.5, -1.2, 1.2, 7.5, 13.8, 16.2];
+  const uCoords = [-16.2, -13.8, -7.5, 0, 7.5, 13.8, 16.2];
   const vCoords = [2.5, 9.5, 17.5, 26.0, 34.5];
   for (const u of uCoords) {
     for (const v of vCoords) {
-      const onLong = Math.abs(u + 15) < 1.6 || Math.abs(u - 15) < 1.6 || Math.abs(u) < 1.6;
+      const onLong = Math.abs(u + 15) < 1.6 || Math.abs(u - 15) < 1.6;
       const onCross = Math.abs(v - 17.5) < 1.6 || Math.abs(v - 34.5) < 1.6;
       if (!onLong && !onCross) continue;
       const pile = new THREE.Mesh(pilingGeo, pilingMat);
@@ -443,7 +462,7 @@ export function createOlesznoPier(
     }
   }
 
-  // Mooring bollards & corner lantern posts
+  // Mooring bollards & corner lantern posts on preserved square-A decks
   const lanternCorners: [number, number][] = [
     [-15.2, 3.2],
     [15.2, 3.2],

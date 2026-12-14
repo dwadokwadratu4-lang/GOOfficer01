@@ -51,6 +51,7 @@ import type {
   LightingPreset,
   PlayerHudState,
   RacerStage,
+  RivalMode,
 } from './types';
 
 // Reusable math temporaries (zero GC in render loop)
@@ -250,23 +251,27 @@ export class BucierzGameEngine {
   private keys = new Set<string>();
   private touchInput = { x: 0, y: 0, action: false };
 
-  // Camera state
-  private zoomDist = 44;
-  private cam1Pos = new THREE.Vector3(0, 40, -100);
+  // Camera state (wider default framing + dynamic speed/boost pull-back)
+  private zoomDist = 60;
+  private cam1Pos = new THREE.Vector3(0, 46, -100);
   private cam1Look = new THREE.Vector3(0, 0, -140);
-  private cam2Pos = new THREE.Vector3(0, 40, -100);
+  private cam2Pos = new THREE.Vector3(0, 46, -100);
   private cam2Look = new THREE.Vector3(0, 0, -140);
+  private cam1Fov = 48;
+  private cam2Fov = 48;
 
   // Simulation state
   private config: GameConfig = {
     mode: 'regatta',
+    rival: 'solo',
     playerCount: 1,
     lighting: 'golden',
   };
   private phase: GamePhase = 'menu';
   private phaseTimer = 0;
-  private introDuration = 4.6;
+  private introDuration = 5.0;
   private introTriggeredWhistle = false;
+  private introShot2CutDone = false;
   private goBannerTimer = 0;
   private lastCountdownInt = 4;
   private elapsedTime = 0;
@@ -322,8 +327,8 @@ export class BucierzGameEngine {
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.camera1 = new THREE.PerspectiveCamera(40, w / h, 0.8, 1200);
-    this.camera2 = new THREE.PerspectiveCamera(40, w / h, 0.8, 1200);
+    this.camera1 = new THREE.PerspectiveCamera(48, w / h, 0.8, 1200);
+    this.camera2 = new THREE.PerspectiveCamera(48, w / h, 0.8, 1200);
 
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
     this.textures = createProceduralTextures(maxAniso);
@@ -334,7 +339,7 @@ export class BucierzGameEngine {
     this.scene.add(this.regattaGroup);
     this.scene.add(this.evacGroup);
     this.scene.add(this.airSupportGroup);
-    this.setupRacers(1);
+    this.setupRacers('solo');
     this.lightingRig.applyPreset(this.config.lighting);
 
     if (!this.isSoftwareGl) {
@@ -529,7 +534,7 @@ export class BucierzGameEngine {
     this.scene.add(this.particleInstanced);
   }
 
-  private setupRacers(playerCount: 1 | 2): void {
+  private setupRacers(rival: RivalMode): void {
     // Clear previous racer meshes
     for (const r of this.racers) {
       this.scene.remove(r.runnerHandle.group);
@@ -539,15 +544,17 @@ export class BucierzGameEngine {
 
     const defs: { id: 1 | 2; name: string; isBot: boolean; hull: number; stripe: number; hex: string }[] = [
       { id: 1, name: 'Mjr [Gracz 1]', isBot: false, hull: 0x1e3a5f, stripe: 0x38bdf8, hex: '#38bdf8' },
-      {
+    ];
+    if (rival === 'bot' || rival === 'split') {
+      defs.push({
         id: 2,
-        name: playerCount === 2 ? 'Gracz 2' : 'Bot (Komandor)',
-        isBot: playerCount === 1,
+        name: rival === 'split' ? 'Gracz 2' : 'Bot (Komandor)',
+        isBot: rival === 'bot',
         hull: 0x4c1d24,
         stripe: 0xf97316,
         hex: '#f97316',
-      },
-    ];
+      });
+    }
 
     defs.forEach((def) => {
       const spawn = def.id === 1 ? RUNNER_SPAWNS.p1 : RUNNER_SPAWNS.p2;
@@ -809,7 +816,10 @@ export class BucierzGameEngine {
 
   public startGame(config: GameConfig): void {
     this.audio.unlock();
-    this.config = { ...config };
+    this.config = {
+      ...config,
+      playerCount: config.rival === 'split' ? 2 : 1,
+    };
     this.wakeNodes = [];
     this.particles = [];
     this.elapsedTime = 0;
@@ -822,27 +832,32 @@ export class BucierzGameEngine {
     this.finishReason = '';
     this.lastCountdownInt = 4;
     this.introTriggeredWhistle = false;
+    this.introShot2CutDone = false;
     this.goBannerTimer = 0;
 
-    this.setupRacers(config.playerCount);
-    if (config.mode === 'regatta') {
+    this.setupRacers(this.config.rival);
+    if (this.config.mode === 'regatta') {
       this.buildRegattaEntities();
     } else {
       this.buildEvacEntities();
     }
-    this.setLighting(config.lighting);
+    this.setLighting(this.config.lighting);
 
-    // Start 4.6-second over-the-shoulder Major intro overlooking Lake Bucierz Duży + paratrooper drop
+    // Start 5.0-second 3-shot dynamic intro:
+    // Shot 1 (0-2s): Fast low flyover over Lake Bucierz & narrows with twin assault helicopters
+    // Shot 2 (2-4s): Major on Oleszno pier raises binoculars watching paratroopers splash down
+    // Shot 3 (4-5s): Sweep back behind Major + "GO OFFICER!" whistle + sprint down the pier
     this.phase = 'intro';
     this.phaseTimer = 0;
-    const camStart = pierLocalToWorld(0.65, 30.8);
-    const lookStart = pierLocalToWorld(14, 125);
-    this.cam1Pos.set(camStart.x, PIER_DECK_Y + 2.35, camStart.z);
-    this.cam1Look.set(lookStart.x, 5.5, lookStart.z);
+    this.cam1Pos.set(22, 11.5, 56);
+    this.cam1Look.set(8, 3.5, -28);
     this.cam2Pos.copy(this.cam1Pos);
     this.cam2Look.copy(this.cam1Look);
+    this.cam1Fov = 54;
+    this.cam2Fov = 54;
 
     this.spawnIntroAirdrop();
+    this.audio.playHelicopterFlyover(2.3);
     this.emitHud();
   }
 
@@ -852,11 +867,23 @@ export class BucierzGameEngine {
       this.introTriggeredWhistle = true;
       this.audio.playCountdownBeep(true);
     }
+    const p1 = this.racers[0];
+    if (p1) {
+      p1.runnerHandle.binoculars.visible = false;
+      p1.runnerHandle.rightArm.rotation.set(0, 0, 0);
+      p1.runnerHandle.leftArm.rotation.set(0, 0, 0);
+    }
     this.goBannerTimer = 1.6;
     this.finishIntroTransition();
   }
 
   private finishIntroTransition(): void {
+    const p1 = this.racers[0];
+    if (p1) {
+      p1.runnerHandle.binoculars.visible = false;
+      p1.runnerHandle.rightArm.rotation.set(0, 0, 0);
+      p1.runnerHandle.leftArm.rotation.set(0, 0, 0);
+    }
     this.phase = 'playing';
     if (this.config.mode === 'regatta') {
       // Remove scenic intro paratroopers so Regatta focuses cleanly on the 7 yellow buoys
@@ -883,7 +910,7 @@ export class BucierzGameEngine {
     this.audio.stopEngines();
     this.clearModeEntities();
     this.dockTargetRing.visible = false;
-    this.setupRacers(1);
+    this.setupRacers('solo');
     this.emitHud();
   }
 
@@ -922,9 +949,9 @@ export class BucierzGameEngine {
       return;
     }
     if (e.code === 'Equal' || e.code === 'NumpadAdd') {
-      this.zoomDist = Math.max(22, this.zoomDist - 4);
+      this.zoomDist = Math.max(32, this.zoomDist - 5);
     } else if (e.code === 'Minus' || e.code === 'NumpadSubtract') {
-      this.zoomDist = Math.min(82, this.zoomDist + 4);
+      this.zoomDist = Math.min(108, this.zoomDist + 5);
     } else if (e.code === 'KeyM' && this.phase !== 'menu') {
       this.toggleMute();
     }
@@ -935,7 +962,7 @@ export class BucierzGameEngine {
   };
 
   private handleWheel = (e: WheelEvent): void => {
-    this.zoomDist = THREE.MathUtils.clamp(this.zoomDist + e.deltaY * 0.025, 22, 82);
+    this.zoomDist = THREE.MathUtils.clamp(this.zoomDist + e.deltaY * 0.03, 32, 108);
   };
 
   private handleContextLost = (e: Event): void => {
@@ -1011,7 +1038,8 @@ export class BucierzGameEngine {
       const targetX = 12 + Math.sin(t) * 28;
       const targetZ = -105 + Math.cos(t * 0.7) * 25;
       this.cam1Look.set(targetX, 0, targetZ);
-      this.cam1Pos.set(targetX - 38 + Math.cos(t) * 18, 42, targetZ + 52);
+      this.cam1Pos.set(targetX - 42 + Math.cos(t) * 18, 48, targetZ + 58);
+      this.cam1Fov = THREE.MathUtils.damp(this.cam1Fov, 46, 4, dt);
       this.lightingRig.updateSunFollow(targetX, targetZ);
       return;
     }
@@ -1020,48 +1048,125 @@ export class BucierzGameEngine {
       this.phaseTimer += dt;
       this.updateAirAndDrops(dt, totalTime);
 
-      const camStart = pierLocalToWorld(0.65, 30.8);
-      const lookStart = pierLocalToWorld(14, 125);
-      const startX = camStart.x;
-      const startY = PIER_DECK_Y + 2.35;
-      const startZ = camStart.z;
+      const p1 = this.racers[0];
+      const w = this.container.clientWidth || window.innerWidth;
+      const h = this.container.clientHeight || window.innerHeight;
+      const aspect = Math.max(0.4, w / Math.max(1, h));
 
-      if (this.phaseTimer < 3.55) {
-        // Gentle breathing over-the-shoulder shot watching the paratrooper drop over Lake Bucierz Duży
-        const sway = Math.sin(this.phaseTimer * 0.9) * 0.35;
-        this.cam1Pos.set(startX + sway * 0.4, startY, startZ);
-        this.cam1Look.set(lookStart.x + sway * 3, 5.5 - this.phaseTimer * 0.9, lookStart.z);
-        this.cam2Pos.copy(this.cam1Pos);
-        this.cam2Look.copy(this.cam1Look);
+      const camShoulder = pierLocalToWorld(-0.45, 31.2);
+      const lookShoulder = pierLocalToWorld(8, 108);
+      const shoulderY = PIER_DECK_Y + 2.22;
+
+      if (this.phaseTimer < 2.0) {
+        // Shot 1 (0-2s): Fast low flyover from forested narrows toward Oleszno pier under twin helicopters
+        const p = Math.min(1, this.phaseTimer / 2.0);
+        const ease = p * p * (3 - 2 * p);
+        const pierMid = pierLocalToWorld(0, 18);
+        this.cam1Pos.set(
+          THREE.MathUtils.lerp(22, 6, ease),
+          THREE.MathUtils.lerp(11.5, 16.5, ease),
+          THREE.MathUtils.lerp(56, -78, ease),
+        );
+        this.cam1Look.set(
+          THREE.MathUtils.lerp(8, pierMid.x, ease),
+          THREE.MathUtils.lerp(4.0, 2.5, ease),
+          THREE.MathUtils.lerp(-28, pierMid.z, ease),
+        );
+        this.cam1Fov = THREE.MathUtils.damp(this.cam1Fov, aspect < 1 ? 62 : 52, 6, dt);
+      } else if (this.phaseTimer < 4.0) {
+        // Shot 2 (2-4s): Close-up behind Major at pier head raising binoculars as paratroopers splash into water
+        if (!this.introShot2CutDone) {
+          this.introShot2CutDone = true;
+          this.cam1Pos.set(camShoulder.x, shoulderY, camShoulder.z);
+          this.cam1Look.set(lookShoulder.x, 7.5, lookShoulder.z);
+          this.cam1Fov = aspect < 1 ? 56 : 44;
+        }
+        const localT = this.phaseTimer - 2.0;
+        const sway = Math.sin(localT * 1.4) * 0.28;
+        this.cam1Pos.set(camShoulder.x + sway * 0.25, shoulderY, camShoulder.z);
+        this.cam1Look.set(
+          lookShoulder.x + sway * 2.5,
+          THREE.MathUtils.lerp(7.5, 1.2, Math.min(1, localT / 1.85)),
+          lookShoulder.z,
+        );
+        this.cam1Fov = THREE.MathUtils.damp(this.cam1Fov, aspect < 1 ? 56 : 44, 5, dt);
+
+        if (p1) {
+          p1.runnerHandle.binoculars.visible = true;
+          p1.runnerHandle.rightArm.rotation.x = THREE.MathUtils.damp(
+            p1.runnerHandle.rightArm.rotation.x,
+            -1.66,
+            10,
+            dt,
+          );
+          p1.runnerHandle.rightArm.rotation.z = THREE.MathUtils.damp(
+            p1.runnerHandle.rightArm.rotation.z,
+            0.22,
+            10,
+            dt,
+          );
+        }
       } else {
+        // Shot 3 (4-5s): Swift sweep up & back behind Major, flash "GO OFFICER!", start sprint toward boat
         if (!this.introTriggeredWhistle) {
           this.introTriggeredWhistle = true;
           this.audio.playCountdownBeep(true);
-          this.goBannerTimer = 1.6;
+          this.goBannerTimer = 1.8;
         }
-        // Smoothly sweep from shoulder camera up to the 2.5D gameplay camera
-        const p = Math.min(1, (this.phaseTimer - 3.55) / (this.introDuration - 3.55));
-        const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-        const p1 = this.racers[0];
-        const targetX = p1.footX;
-        const targetZ = p1.footZ;
-        const endPosY = this.zoomDist * Math.sin((50 * Math.PI) / 180);
-        const endPosZ = targetZ + this.zoomDist * Math.cos((50 * Math.PI) / 180);
+        if (this.goBannerTimer > 0) {
+          this.goBannerTimer = Math.max(0, this.goBannerTimer - dt);
+        }
+
+        if (p1) {
+          p1.runnerHandle.binoculars.visible = false;
+          p1.runnerHandle.rightArm.rotation.z = THREE.MathUtils.damp(
+            p1.runnerHandle.rightArm.rotation.z,
+            0,
+            12,
+            dt,
+          );
+          // Sprint burst along the front pier walkway toward boat slip P1
+          const slipTarget = BOAT_SLIPS.p1.pierTarget;
+          const dx = slipTarget.x - p1.footX;
+          const dz = slipTarget.z - p1.footZ;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 1.2) {
+            const nx = dx / dist;
+            const nz = dz / dist;
+            p1.footX += nx * 8.6 * dt;
+            p1.footZ += nz * 8.6 * dt;
+            p1.footHeading = Math.atan2(nx, nz);
+            p1.stridePhase += dt * 16;
+            const swing = Math.sin(p1.stridePhase) * 0.78;
+            p1.runnerHandle.group.position.set(p1.footX, PIER_DECK_Y, p1.footZ);
+            p1.runnerHandle.group.rotation.y = p1.footHeading;
+            p1.runnerHandle.leftLeg.rotation.x = swing;
+            p1.runnerHandle.rightLeg.rotation.x = -swing;
+            p1.runnerHandle.leftArm.rotation.x = -swing * 0.85;
+            p1.runnerHandle.rightArm.rotation.x = swing * 0.85;
+          }
+        }
+
+        const p = Math.min(1, (this.phaseTimer - 4.0) / (this.introDuration - 4.0));
+        const ease = 1 - Math.pow(1 - p, 3);
+        const endFraming = this.computeGameplayCameraTarget(p1, aspect);
 
         this.cam1Pos.set(
-          THREE.MathUtils.lerp(startX, targetX, ease),
-          THREE.MathUtils.lerp(startY, endPosY, ease),
-          THREE.MathUtils.lerp(startZ, endPosZ, ease),
+          THREE.MathUtils.lerp(camShoulder.x, endFraming.posX, ease),
+          THREE.MathUtils.lerp(shoulderY, endFraming.posY, ease),
+          THREE.MathUtils.lerp(camShoulder.z, endFraming.posZ, ease),
         );
         this.cam1Look.set(
-          THREE.MathUtils.lerp(lookStart.x, targetX, ease),
-          THREE.MathUtils.lerp(2.5, 0, ease),
-          THREE.MathUtils.lerp(lookStart.z, targetZ, ease),
+          THREE.MathUtils.lerp(lookShoulder.x, endFraming.lookX, ease),
+          THREE.MathUtils.lerp(1.5, 0, ease),
+          THREE.MathUtils.lerp(lookShoulder.z, endFraming.lookZ, ease),
         );
-        this.cam2Pos.copy(this.cam1Pos);
-        this.cam2Look.copy(this.cam1Look);
+        this.cam1Fov = THREE.MathUtils.lerp(aspect < 1 ? 56 : 44, endFraming.fov, ease);
       }
 
+      this.cam2Pos.copy(this.cam1Pos);
+      this.cam2Look.copy(this.cam1Look);
+      this.cam2Fov = this.cam1Fov;
       this.lightingRig.updateSunFollow(this.cam1Look.x, this.cam1Look.z);
 
       if (this.phaseTimer >= this.introDuration) {
@@ -1527,6 +1632,27 @@ export class BucierzGameEngine {
             }
           }
         }
+
+        // Wing/skid air-streak vapor trails on low-flying assault helicopters
+        if (a.y < 23 && Math.random() < dt * 28) {
+          const rightX = Math.cos(a.heading);
+          const rightZ = -Math.sin(a.heading);
+          const fwdX = Math.sin(a.heading);
+          const fwdZ = Math.cos(a.heading);
+          for (const side of [-2.4, 2.4]) {
+            this.spawnParticle(
+              a.x + rightX * side - fwdX * 3.2,
+              a.y + 0.6,
+              a.z + rightZ * side - fwdZ * 3.2,
+              -fwdX * 5 + (Math.random() - 0.5) * 1.2,
+              (Math.random() - 0.5) * 0.6,
+              -fwdZ * 5 + (Math.random() - 0.5) * 1.2,
+              0.65,
+              0.45,
+              0xf1f5f9,
+            );
+          }
+        }
       } else if (a.planeHandle) {
         a.planeHandle.propLeft.rotation.z += dt * 42;
         a.planeHandle.propRight.rotation.z -= dt * 42;
@@ -1637,70 +1763,35 @@ export class BucierzGameEngine {
   }
 
   private spawnIntroAirdrop(): void {
-    // Transport plane flying across northern basin directly in view of Major's shoulder camera
-    const dropPoint = pierLocalToWorld(8, 108);
-    const startPoint = pierLocalToWorld(-42, 92);
-    const endPoint = pierLocalToWorld(72, 128);
-    const dx = endPoint.x - startPoint.x;
-    const dz = endPoint.z - startPoint.z;
+    // Two low-flying assault helicopters sweeping from the narrows toward Oleszno pier & northern basin
+    const dropPoint1 = pierLocalToWorld(10, 92);
+    const startPoint1 = { x: 24, z: -22 };
+    const endPoint1 = pierLocalToWorld(6, 138);
+    const dx = endPoint1.x - startPoint1.x;
+    const dz = endPoint1.z - startPoint1.z;
     const heading = Math.atan2(dx, dz);
     const speed = 34;
-    const altitude = 28;
 
-    const planeHandle = createTransportPlaneModel();
-    planeHandle.group.position.set(startPoint.x, altitude, startPoint.z);
-    planeHandle.group.rotation.y = heading;
-    this.airSupportGroup.add(planeHandle.group);
-
-    this.aircraft.push({
-      kind: 'plane',
-      role: 'airdrop',
-      x: startPoint.x,
-      y: altitude,
-      z: startPoint.z,
-      heading,
-      speed,
-      turnRate: 0.03,
-      dropTriggerDist: 28,
-      dropX: dropPoint.x,
-      dropZ: dropPoint.z,
-      dropsRemaining: 3,
-      dropCooldown: 0,
-      dropFallSpeed: 11.5,
-      orbitCenterX: 0,
-      orbitCenterZ: 0,
-      orbitRadius: 0,
-      orbitAngle: 0,
-      orbitAngularSpeed: 0,
-      downwashTimer: 0,
-      isIntro: true,
-      life: 0,
-      maxLife: 4.5,
-      planeHandle,
-    });
-
-    // Also spawn a low escort helicopter sweeping nearby for visual drama
-    const heliStart = pierLocalToWorld(-26, 76);
-    const heliHandle = createHelicopterModel(this.textures.contactShadow);
-    heliHandle.group.position.set(heliStart.x, 22, heliStart.z);
-    heliHandle.group.rotation.y = heading;
-    this.airSupportGroup.add(heliHandle.group);
+    const leadHandle = createHelicopterModel(this.textures.contactShadow);
+    leadHandle.group.position.set(startPoint1.x, 16.5, startPoint1.z);
+    leadHandle.group.rotation.y = heading;
+    this.airSupportGroup.add(leadHandle.group);
 
     this.aircraft.push({
       kind: 'heli',
-      role: 'support_patrol',
-      x: heliStart.x,
-      y: 22,
-      z: heliStart.z,
+      role: 'airdrop',
+      x: startPoint1.x,
+      y: 16.5,
+      z: startPoint1.z,
       heading,
-      speed: 20,
-      turnRate: 0.04,
-      dropTriggerDist: 0,
-      dropX: 0,
-      dropZ: 0,
-      dropsRemaining: 0,
+      speed,
+      turnRate: 0.06,
+      dropTriggerDist: 30,
+      dropX: dropPoint1.x,
+      dropZ: dropPoint1.z,
+      dropsRemaining: 2,
       dropCooldown: 0,
-      dropFallSpeed: 0,
+      dropFallSpeed: 11.2,
       orbitCenterX: 0,
       orbitCenterZ: 0,
       orbitRadius: 0,
@@ -1709,8 +1800,49 @@ export class BucierzGameEngine {
       downwashTimer: 0,
       isIntro: true,
       life: 0,
-      maxLife: 8.0,
-      heliHandle,
+      maxLife: 5.5,
+      heliHandle: leadHandle,
+    });
+
+    // Wingman assault helicopter flying in low echelon formation
+    const rightX = Math.cos(heading);
+    const rightZ = -Math.sin(heading);
+    const fwdX = Math.sin(heading);
+    const fwdZ = Math.cos(heading);
+    const wingStartX = startPoint1.x + rightX * 14 - fwdX * 14;
+    const wingStartZ = startPoint1.z + rightZ * 14 - fwdZ * 14;
+    const wingDrop = pierLocalToWorld(24, 108);
+
+    const wingHandle = createHelicopterModel(this.textures.contactShadow);
+    wingHandle.group.position.set(wingStartX, 19.0, wingStartZ);
+    wingHandle.group.rotation.y = heading;
+    this.airSupportGroup.add(wingHandle.group);
+
+    this.aircraft.push({
+      kind: 'heli',
+      role: 'airdrop',
+      x: wingStartX,
+      y: 19.0,
+      z: wingStartZ,
+      heading,
+      speed,
+      turnRate: 0.055,
+      dropTriggerDist: 30,
+      dropX: wingDrop.x,
+      dropZ: wingDrop.z,
+      dropsRemaining: 2,
+      dropCooldown: 0.18,
+      dropFallSpeed: 11.6,
+      orbitCenterX: 0,
+      orbitCenterZ: 0,
+      orbitRadius: 0,
+      orbitAngle: 0,
+      orbitAngularSpeed: 0,
+      downwashTimer: 0.16,
+      isIntro: true,
+      life: 0,
+      maxLife: 5.8,
+      heliHandle: wingHandle,
     });
   }
 
@@ -2035,8 +2167,8 @@ export class BucierzGameEngine {
   }
 
   private getHumanInput(id: 1 | 2): { x: number; y: number; action: boolean } {
-    if (this.config.playerCount === 1 && id === 1) {
-      // In 1P vs Bot, human can use WASD, Arrow keys, and mobile touch controls seamlessly
+    if (this.config.rival !== 'split' && id === 1) {
+      // In Solo & 1P vs Bot, human can use WASD, Arrow keys, Space/Enter, and mobile touch controls
       const left = this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? -1 : 0;
       const right = this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0;
       const up = this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0;
@@ -2607,7 +2739,10 @@ export class BucierzGameEngine {
     this.phase = 'finished';
     this.winnerId = winner.id;
     this.winnerName = winner.name;
-    this.finishReason = `Ukończono regaty w czasie ${this.formatTime(this.elapsedTime)}`;
+    this.finishReason =
+      this.config.rival === 'solo'
+        ? `Wyścig solo ukończony w czasie ${this.formatTime(this.elapsedTime)}`
+        : `Ukończono regaty w czasie ${this.formatTime(this.elapsedTime)}`;
     this.emitHud();
   }
 
@@ -2615,17 +2750,23 @@ export class BucierzGameEngine {
     this.phase = 'finished';
     const r1 = this.racers[0];
     const r2 = this.racers[1];
-    if (r1.evacuatedTotal > r2.evacuatedTotal) {
+    if (!r2 || this.config.rival === 'solo') {
       this.winnerId = 1;
       this.winnerName = r1.name;
+      this.finishReason = `Ewakuowano solo: ${r1.evacuatedTotal} żołnierzy na molo w Olesznie`;
+    } else if (r1.evacuatedTotal > r2.evacuatedTotal) {
+      this.winnerId = 1;
+      this.winnerName = r1.name;
+      this.finishReason = `Ewakuowano: ${r1.name} (${r1.evacuatedTotal}) · ${r2.name} (${r2.evacuatedTotal})`;
     } else if (r2.evacuatedTotal > r1.evacuatedTotal) {
       this.winnerId = 2;
       this.winnerName = r2.name;
+      this.finishReason = `Ewakuowano: ${r1.name} (${r1.evacuatedTotal}) · ${r2.name} (${r2.evacuatedTotal})`;
     } else {
       this.winnerId = 0;
       this.winnerName = 'Remis';
+      this.finishReason = `Ewakuowano: ${r1.name} (${r1.evacuatedTotal}) · ${r2.name} (${r2.evacuatedTotal})`;
     }
-    this.finishReason = `Ewakuowano: ${r1.name} (${r1.evacuatedTotal}) · ${r2.name} (${r2.evacuatedTotal})`;
     this.audio.playOffloadSuccess();
     this.emitHud();
   }
@@ -2637,49 +2778,80 @@ export class BucierzGameEngine {
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(ms).padStart(2, '0')}`;
   }
 
+  private computeGameplayCameraTarget(
+    r: RacerEntity,
+    aspect: number,
+  ): { posX: number; posY: number; posZ: number; lookX: number; lookZ: number; fov: number } {
+    const pitchRad = (52 * Math.PI) / 180;
+    const tx = r.stage === 'foot' ? r.footX : r.boatX;
+    const tz = r.stage === 'foot' ? r.footZ : r.boatZ;
+    const speed = r.stage === 'boat' ? Math.hypot(r.boatVx, r.boatVz) : 0;
+    const speedRatio = THREE.MathUtils.clamp(speed / 24, 0, 1.35);
+
+    // Wider framing on vertical/portrait mobile + dynamic pull-back with speed & BOOST +30%
+    const portraitExtraDist = aspect < 1 ? (1 - Math.max(0.42, aspect)) * 22 : 0;
+    const effDist = this.zoomDist + portraitExtraDist + speedRatio * 10 + r.boostLevel * 14;
+    const height = effDist * Math.sin(pitchRad);
+    const back = effDist * Math.cos(pitchRad);
+
+    const leadX = r.stage === 'boat' ? r.boatVx * 0.48 : 0;
+    const leadZ = r.stage === 'boat' ? r.boatVz * 0.48 : 0;
+
+    const portraitFovBonus = aspect < 1 ? Math.min(20, (1 - Math.max(0.42, aspect)) * 36) : 0;
+    const fov = 47 + portraitFovBonus + speedRatio * 2.5 + r.boostLevel * 4.5;
+
+    return {
+      posX: tx + leadX,
+      posY: height,
+      posZ: tz + leadZ + back,
+      lookX: tx + leadX,
+      lookZ: tz + leadZ,
+      fov,
+    };
+  }
+
   private updateCameras(dt: number): void {
-    const pitchRad = (50 * Math.PI) / 180;
-    const height = this.zoomDist * Math.sin(pitchRad);
-    const back = this.zoomDist * Math.cos(pitchRad);
+    const w = this.container.clientWidth || window.innerWidth;
+    const h = this.container.clientHeight || window.innerHeight;
+    const split = this.config.rival === 'split' && this.phase !== 'menu';
+    const aspect = split ? Math.max(0.4, w / 2 / Math.max(1, h)) : Math.max(0.4, w / Math.max(1, h));
 
     const updateSingleCam = (
       r: RacerEntity,
       camPos: THREE.Vector3,
       camLook: THREE.Vector3,
-    ) => {
-      const tx = r.stage === 'foot' ? r.footX : r.boatX;
-      const tz = r.stage === 'foot' ? r.footZ : r.boatZ;
-      // Slight velocity lead ahead of boat
-      const leadX = r.stage === 'boat' ? r.boatVx * 0.32 : 0;
-      const leadZ = r.stage === 'boat' ? r.boatVz * 0.32 : 0;
-
+      currentFov: number,
+    ): number => {
+      const target = this.computeGameplayCameraTarget(r, aspect);
       const shakeX = r.cameraShake > 0 ? (Math.random() - 0.5) * r.cameraShake * 2.2 : 0;
       const shakeY = r.cameraShake > 0 ? (Math.random() - 0.5) * r.cameraShake * 1.6 : 0;
 
-      camLook.x = THREE.MathUtils.damp(camLook.x, tx + leadX, 6.5, dt);
-      camLook.z = THREE.MathUtils.damp(camLook.z, tz + leadZ, 6.5, dt);
-      camPos.x = THREE.MathUtils.damp(camPos.x, tx + leadX + shakeX, 5.5, dt);
-      camPos.y = THREE.MathUtils.damp(camPos.y, height + shakeY, 5.5, dt);
-      camPos.z = THREE.MathUtils.damp(camPos.z, tz + leadZ + back, 5.5, dt);
+      camLook.x = THREE.MathUtils.damp(camLook.x, target.lookX, 6.2, dt);
+      camLook.z = THREE.MathUtils.damp(camLook.z, target.lookZ, 6.2, dt);
+      camPos.x = THREE.MathUtils.damp(camPos.x, target.posX + shakeX, 5.2, dt);
+      camPos.y = THREE.MathUtils.damp(camPos.y, target.posY + shakeY, 4.5, dt);
+      camPos.z = THREE.MathUtils.damp(camPos.z, target.posZ, 4.8, dt);
+      return THREE.MathUtils.damp(currentFov, target.fov, 4.5, dt);
     };
 
     if (this.racers[0]) {
-      updateSingleCam(this.racers[0], this.cam1Pos, this.cam1Look);
+      this.cam1Fov = updateSingleCam(this.racers[0], this.cam1Pos, this.cam1Look, this.cam1Fov);
       this.lightingRig.updateSunFollow(this.cam1Look.x, this.cam1Look.z);
     }
-    if (this.config.playerCount === 2 && this.racers[1]) {
-      updateSingleCam(this.racers[1], this.cam2Pos, this.cam2Look);
+    if (split && this.racers[1]) {
+      this.cam2Fov = updateSingleCam(this.racers[1], this.cam2Pos, this.cam2Look, this.cam2Fov);
     }
   }
 
   private renderFrame(): void {
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
-    const split = this.config.playerCount === 2 && this.phase !== 'menu';
+    const split = this.config.rival === 'split' && this.phase !== 'menu';
 
     if (!split) {
       this.renderer.setScissorTest(false);
       this.renderer.setViewport(0, 0, w, h);
+      this.camera1.fov = this.cam1Fov;
       this.camera1.aspect = w / h;
       this.camera1.updateProjectionMatrix();
       this.camera1.position.copy(this.cam1Pos);
@@ -2692,6 +2864,7 @@ export class BucierzGameEngine {
       // Left viewport: Player 1
       this.renderer.setViewport(0, 0, halfW, h);
       this.renderer.setScissor(0, 0, halfW, h);
+      this.camera1.fov = this.cam1Fov;
       this.camera1.aspect = halfW / h;
       this.camera1.updateProjectionMatrix();
       this.camera1.position.copy(this.cam1Pos);
@@ -2701,6 +2874,7 @@ export class BucierzGameEngine {
       // Right viewport: Player 2
       this.renderer.setViewport(halfW, 0, w - halfW, h);
       this.renderer.setScissor(halfW, 0, w - halfW, h);
+      this.camera2.fov = this.cam2Fov;
       this.camera2.aspect = (w - halfW) / h;
       this.camera2.updateProjectionMatrix();
       this.camera2.position.copy(this.cam2Pos);
@@ -2814,6 +2988,7 @@ export class BucierzGameEngine {
     this.onHudUpdate({
       phase: this.phase,
       mode: this.config.mode,
+      rival: this.config.rival,
       playerCount: this.config.playerCount,
       lighting: this.config.lighting,
       countdownValue: Math.max(0, Math.ceil(this.phaseTimer)),

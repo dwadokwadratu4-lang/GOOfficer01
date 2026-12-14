@@ -92,7 +92,7 @@ export function pierLocalToWorld(u: number, v: number): Vec2 {
   };
 }
 
-// Check if a point (x, z) is supported on the wooden/concrete decks of the chambered lattice pier or shore apron
+// Check if a point (x, z) is supported on the wooden/concrete decks of the square-A pier or shore apron
 export function isOnPierOrShoreApron(x: number, z: number, margin = 0.35): boolean {
   const { u, v } = worldToPierLocal(x, z);
   // Sandy beach / shore entrance apron behind v = 1.8
@@ -101,15 +101,13 @@ export function isOnPierOrShoreApron(x: number, z: number, margin = 0.35): boole
   if (Math.abs(u) > PIER_HALF_WIDTH + margin) return false;
 
   const w = 1.45 + margin; // half width of each 2.9m walkway
-  // Outer left arm (u around -15.0)
+  // Left arm of the square-A pier (u around -15.0)
   if (Math.abs(u + 15.0) <= w) return true;
-  // Outer right arm (u around +15.0)
+  // Right arm of the square-A pier (u around +15.0)
   if (Math.abs(u - 15.0) <= w) return true;
-  // Central longitudinal spine walkway (u around 0)
-  if (Math.abs(u) <= w) return true;
-  // Middle transverse walkway (v around 17.5)
+  // Crossbar ("belka litery A", v around 17.5)
   if (Math.abs(v - 17.5) <= w) return true;
-  // Outer front transverse walkway (v around 34.5)
+  // Outer front edge (v around 34.5)
   if (Math.abs(v - 34.5) <= w) return true;
 
   return false;
@@ -124,60 +122,77 @@ export function isOnPierDeck(x: number, z: number, margin = 0.25): boolean {
   return (
     Math.abs(u + 15.0) <= w ||
     Math.abs(u - 15.0) <= w ||
-    Math.abs(u) <= w ||
     Math.abs(v - 17.5) <= w ||
     Math.abs(v - 34.5) <= w
   );
 }
 
-// Pier structural collision boxes for boats (boats cannot drive through the solid pier footprint)
+const PIER_BEAM_BOXES: readonly { minU: number; maxU: number; minV: number; maxV: number }[] = [
+  // Left arm
+  { minU: -16.5, maxU: -13.5, minV: 0, maxV: 36.1 },
+  // Right arm
+  { minU: 13.5, maxU: 16.5, minV: 0, maxV: 36.1 },
+  // Middle crossbar ("belka litery A")
+  { minU: -16.5, maxU: 16.5, minV: 16.0, maxV: 19.0 },
+  // Outer front edge
+  { minU: -16.5, maxU: 16.5, minV: 33.0, maxV: 36.1 },
+];
+
+// Pier structural collision boxes for boats against the square-A pier beams
 // Returns push-out vector if boat collides with pier frame
 export function resolvePierBoatCollision(
   x: number,
   z: number,
   radius: number,
 ): { hit: boolean; pushX: number; pushZ: number; inUnloadingZone: boolean } {
-  const { u, v } = worldToPierLocal(x, z);
-  // Pier rectangle spans u in [-16.6, 16.6], v in [0, 36.2]
-  const minU = -16.6;
-  const maxU = 16.6;
-  const minV = 0;
-  const maxV = 36.2;
+  let { u, v } = worldToPierLocal(x, z);
 
-  // Unloading zone is right outside the outer edge & flanks (v in [34, 48], u in [-24, 24])
+  // Unloading zone is right outside the front outer edge & corner slips (v in [33.5, 49], u in [-23, 23])
   const inUnloadingZone = v >= 33.5 && v <= 49 && Math.abs(u) <= 23;
 
-  const clampedU = Math.max(minU, Math.min(maxU, u));
-  const clampedV = Math.max(minV, Math.min(maxV, v));
-  const du = u - clampedU;
-  const dv = v - clampedV;
-  const distSq = du * du + dv * dv;
+  let totalPushU = 0;
+  let totalPushV = 0;
+  let hit = false;
 
-  if (distSq < radius * radius) {
-    let pushU = 0;
-    let pushV = 0;
-    if (distSq > 1e-6) {
-      const dist = Math.sqrt(distSq);
-      const overlap = radius - dist;
-      pushU = (du / dist) * overlap;
-      pushV = (dv / dist) * overlap;
-    } else {
-      // Deep inside pier footprint: push out along nearest edge (usually +v outer edge)
-      const distOutV = maxV - v;
-      const distLeft = u - minU;
-      const distRight = maxU - u;
-      if (distOutV <= distLeft && distOutV <= distRight) {
-        pushV = distOutV + radius;
-      } else if (distLeft < distRight) {
-        pushU = -(distLeft + radius);
+  for (const box of PIER_BEAM_BOXES) {
+    const clampedU = Math.max(box.minU, Math.min(box.maxU, u));
+    const clampedV = Math.max(box.minV, Math.min(box.maxV, v));
+    const du = u - clampedU;
+    const dv = v - clampedV;
+    const distSq = du * du + dv * dv;
+
+    if (distSq < radius * radius) {
+      hit = true;
+      let pushU = 0;
+      let pushV = 0;
+      if (distSq > 1e-6) {
+        const dist = Math.sqrt(distSq);
+        const overlap = radius - dist;
+        pushU = (du / dist) * overlap;
+        pushV = (dv / dist) * overlap;
       } else {
-        pushU = distRight + radius;
+        const dLeft = u - box.minU;
+        const dRight = box.maxU - u;
+        const dBack = v - box.minV;
+        const dFront = box.maxV - v;
+        const minEdge = Math.min(dLeft, dRight, dBack, dFront);
+        if (minEdge === dFront) pushV = dFront + radius;
+        else if (minEdge === dBack) pushV = -(dBack + radius);
+        else if (minEdge === dLeft) pushU = -(dLeft + radius);
+        else pushU = dRight + radius;
       }
+      u += pushU;
+      v += pushV;
+      totalPushU += pushU;
+      totalPushV += pushV;
     }
+  }
+
+  if (hit) {
     return {
       hit: true,
-      pushX: pushU * PIER_TX + pushV * PIER_NX,
-      pushZ: pushU * PIER_TZ + pushV * PIER_NZ,
+      pushX: totalPushU * PIER_TX + totalPushV * PIER_NX,
+      pushZ: totalPushU * PIER_TZ + totalPushV * PIER_NZ,
       inUnloadingZone,
     };
   }

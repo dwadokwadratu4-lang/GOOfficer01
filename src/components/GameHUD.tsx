@@ -1,4 +1,14 @@
-import { Compass, Volume2, VolumeX, LogOut, Anchor, Users, AlertTriangle, FastForward, Zap } from 'lucide-react';
+import {
+  AlertTriangle,
+  Anchor,
+  Compass,
+  FastForward,
+  LogOut,
+  Users,
+  Volume2,
+  VolumeX,
+  Zap,
+} from 'lucide-react';
 import type { HudSnapshot, PlayerHudState } from '../game/types';
 import { TacticalMinimap } from './TacticalMinimap';
 
@@ -67,10 +77,10 @@ function PlayerPanel({
 
       <div
         className={`rounded-lg border border-white/15 bg-slate-950/88 shadow-lg ${
-          compact ? 'px-2.5 py-1.5 min-w-[185px]' : 'px-3.5 py-2.5 min-w-[230px]'
+          compact ? 'px-2.5 py-1.5 min-w-[168px]' : 'px-3.5 py-2.5 min-w-[230px]'
         }`}
       >
-        <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-1 mb-1.5">
+        <div className="flex items-center justify-between gap-2.5 border-b border-white/10 pb-1 mb-1.5">
           <div className="flex items-center gap-1.5">
             <span
               className="inline-block w-2.5 h-2.5 rounded-sm"
@@ -85,7 +95,7 @@ function PlayerPanel({
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-2.5">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div
               className={`relative flex items-center justify-center rounded-md bg-slate-900 border border-white/10 ${
@@ -105,7 +115,7 @@ function PlayerPanel({
               </svg>
             </div>
             <div>
-              <div className="text-[11px] sm:text-xs font-medium text-slate-200 leading-tight max-w-[105px] truncate">
+              <div className="text-[11px] sm:text-xs font-medium text-slate-200 leading-tight max-w-[92px] sm:max-w-[115px] truncate">
                 {player.targetLabel}
               </div>
               <div className="font-mono-tabular text-[11px] text-slate-400">
@@ -166,6 +176,25 @@ export function GameHUD({ hud, onToggleMute, onExitToMenu, onSkipIntro }: GameHU
   const isSplit = hud.playerCount === 2;
   const isIntro = hud.phase === 'intro';
 
+  const introCaption =
+    hud.introTimer < 2.0
+      ? {
+          kicker: 'Jezioro Bucierz Duży · Poligon Drawski',
+          title: 'Przelot śmigłowców nad przewężeniem w stronę Oleszna',
+          sub: 'Operacja wsparcia desantu rozpoczyna się na Twoich oczach',
+        }
+      : hud.introTimer < 4.0
+        ? {
+            kicker: 'Mjr [Gracz 1] · Pomost w Olesznie',
+            title: 'Zrzut spadochroniarzy na taflę jeziora',
+            sub: 'Major obserwuje lądowanie desantu w zatoczkach',
+          }
+        : {
+            kicker: 'Sygnał startowy',
+            title: 'GO OFFICER! Ruszaj po deskach do motorówki!',
+            sub: 'Wejście do łodzi przy boksie nastąpi automatycznie',
+          };
+
   return (
     <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-2.5 sm:p-4">
       {/* Split-screen center divider */}
@@ -173,7 +202,7 @@ export function GameHUD({ hud, onToggleMute, onExitToMenu, onSkipIntro }: GameHU
         <div className="pointer-events-none fixed inset-y-0 left-1/2 -translate-x-px w-0.5 bg-slate-950/90 border-x border-white/15" />
       )}
 
-      {/* Top bar: responsive mobile + desktop */}
+      {/* Top bar: Top-left mission clock (+ mobile P1 card), Top-right controls + enlarged Minimap */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-2">
           <div className="pointer-events-auto flex items-center gap-2 sm:gap-2.5 rounded-lg border border-white/15 bg-slate-950/88 px-2.5 sm:px-3.5 py-1.5 sm:py-2 shadow-lg">
@@ -204,7 +233,7 @@ export function GameHUD({ hud, onToggleMute, onExitToMenu, onSkipIntro }: GameHU
           )}
         </div>
 
-        {/* Bot scoreboard in 1P desktop */}
+        {/* Bot scoreboard in 1P vs Bot desktop */}
         {!isSplit && !isIntro && p2 && (
           <div className="hidden sm:flex items-center gap-3 rounded-lg border border-white/15 bg-slate-950/88 px-3.5 py-2 text-xs text-slate-300">
             <span
@@ -221,6 +250,7 @@ export function GameHUD({ hud, onToggleMute, onExitToMenu, onSkipIntro }: GameHU
           </div>
         )}
 
+        {/* Top-right controls + Enlarged Minimap */}
         <div className="flex flex-col items-end gap-2">
           <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
             <button
@@ -241,27 +271,29 @@ export function GameHUD({ hud, onToggleMute, onExitToMenu, onSkipIntro }: GameHU
             </button>
           </div>
 
-          {/* Mobile compact minimap at top-right */}
           {!isIntro && (
-            <div className="sm:hidden">
-              <TacticalMinimap hud={hud} compact />
-            </div>
+            <>
+              <div className="sm:hidden">
+                <TacticalMinimap hud={hud} compact />
+              </div>
+              <div className="hidden sm:block">
+                <TacticalMinimap hud={hud} />
+              </div>
+            </>
           )}
         </div>
       </div>
 
-      {/* Center Intro / Countdown / GO Officer! command banners */}
+      {/* Intro 3-shot captions & GO OFFICER! banner */}
       {isIntro && (
         <div className="self-center mt-auto mb-14 sm:mb-8 rounded-lg border border-amber-400/35 bg-slate-950/88 px-4 sm:px-6 py-2.5 sm:py-3 text-center mx-2 shadow-xl">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-300">
-            Mjr [Gracz 1] · Pomost w Olesznie
+            {introCaption.kicker}
           </div>
           <div className="font-display text-sm sm:text-lg font-bold text-white tracking-wide mt-0.5">
-            Zrzut desantu na Jezioro Bucierz Duży
+            {introCaption.title}
           </div>
-          <div className="text-[11px] sm:text-xs text-slate-300 mt-0.5">
-            Po sygnale biegnij po kładce — wejście do motorówki nastąpi automatycznie
-          </div>
+          <div className="text-[11px] sm:text-xs text-slate-300 mt-0.5">{introCaption.sub}</div>
         </div>
       )}
 
@@ -276,11 +308,11 @@ export function GameHUD({ hud, onToggleMute, onExitToMenu, onSkipIntro }: GameHU
         </button>
       )}
 
-      {!isIntro && hud.goBannerTimer > 0 && (
+      {hud.goBannerTimer > 0 && (
         <div className="self-center flex flex-col items-center justify-center">
-          <div className="rounded-xl border border-amber-300/60 bg-slate-950/90 px-6 py-2.5 shadow-2xl">
+          <div className="rounded-xl border border-amber-300/70 bg-slate-950/92 px-6 py-2.5 shadow-2xl">
             <div className="font-display text-4xl sm:text-6xl font-bold text-amber-300 tracking-wide">
-              GO Officer!
+              GO OFFICER!
             </div>
           </div>
         </div>
@@ -294,21 +326,11 @@ export function GameHUD({ hud, onToggleMute, onExitToMenu, onSkipIntro }: GameHU
         </div>
       )}
 
-      {/* Desktop Bottom HUD row (hidden during intro or on narrow mobile to give room to touch controls) */}
+      {/* Desktop Bottom HUD row (Player cards only; minimap is permanently in top-right corner) */}
       {!isIntro && (
         <div className="hidden sm:flex items-end justify-between gap-4">
           {p1 && <PlayerPanel player={p1} mode={hud.mode} />}
-
-          {isSplit ? (
-            <div className="flex items-end gap-4">
-              <div className="hidden md:block">
-                <TacticalMinimap hud={hud} />
-              </div>
-              {p2 && <PlayerPanel player={p2} mode={hud.mode} alignRight />}
-            </div>
-          ) : (
-            <TacticalMinimap hud={hud} />
-          )}
+          {isSplit && p2 && <PlayerPanel player={p2} mode={hud.mode} alignRight />}
         </div>
       )}
     </div>

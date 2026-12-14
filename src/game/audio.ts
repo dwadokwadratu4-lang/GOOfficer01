@@ -284,6 +284,43 @@ export class GameAudioEngine {
     osc.stop(now + 0.26);
   }
 
+  public playHelicopterFlyover(duration = 2.2): void {
+    if (!this.ctx || !this.masterGain || !this.noiseBuffer || this.muted) return;
+    const now = this.ctx.currentTime;
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    src.loop = true;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(220, now);
+    filter.frequency.linearRampToValueAtTime(520, now + duration * 0.45);
+    filter.frequency.linearRampToValueAtTime(180, now + duration);
+
+    const lfo = this.ctx.createOscillator();
+    const lfoGain = this.ctx.createGain();
+    lfo.type = 'sine';
+    lfo.frequency.value = 13.5; // rotor blade slap rhythm
+    lfoGain.gain.value = 0.09;
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.01, now);
+    gain.gain.linearRampToValueAtTime(0.2, now + duration * 0.4);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    lfo.connect(lfoGain);
+    lfoGain.connect(gain.gain);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+
+    lfo.start(now);
+    src.start(now);
+    lfo.stop(now + duration + 0.05);
+    src.stop(now + duration + 0.05);
+  }
+
   public dispose(): void {
     this.stopEngines();
     if (this.ctx) {

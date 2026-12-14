@@ -25,9 +25,14 @@ export function SummaryModal({ hud, onRematch, onBackToMenu }: SummaryModalProps
           <div>
             <div className="text-xs font-medium text-slate-400">
               {hud.mode === 'regatta' ? 'Regaty wokół Bucierza' : 'Ewakuacja Desantu'}
+              {hud.rival === 'solo' ? ' · Solo na czas' : ''}
             </div>
             <h2 className="font-display text-2xl font-bold text-white">
-              {hud.winnerId === 0 ? 'Remis na Jeziorze Bucierz' : `Zwycięzca: ${hud.winnerName}`}
+              {hud.rival === 'solo'
+                ? 'Misja zakończona'
+                : hud.winnerId === 0
+                  ? 'Remis na Jeziorze Bucierz'
+                  : `Zwycięzca: ${hud.winnerName}`}
             </h2>
           </div>
         </div>

@@ -1,10 +1,12 @@
 export type GameMode = 'regatta' | 'evacuation';
+export type RivalMode = 'solo' | 'bot' | 'split';
 export type PlayerCount = 1 | 2;
 export type LightingPreset = 'golden' | 'mist' | 'dusk';
 export type GamePhase = 'menu' | 'intro' | 'countdown' | 'playing' | 'finished';
 
 export interface GameConfig {
   mode: GameMode;
+  rival: RivalMode;
   playerCount: PlayerCount;
   lighting: LightingPreset;
 }
@@ -79,6 +81,7 @@ export interface MinimapAircraft {
 export interface HudSnapshot {
   phase: GamePhase;
   mode: GameMode;
+  rival: RivalMode;
   playerCount: PlayerCount;
   lighting: LightingPreset;
   countdownValue: number; // 3, 2, 1, 0 ("START")

@@ -2,23 +2,23 @@
 <html lang="pl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>GO Officer! — Jezioro Bucierz Duży i Pomost w Olesznie</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     *, *::before, *::after { box-sizing: border-box; }
-    html, body, #app { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background: #090d16; color: #f1f5f9; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; user-select: none; touch-action: none; }
+    html, body, #app { width: 100%; height: 100dvh; margin: 0; padding: 0; overflow: hidden; background: #090d16; color: #f1f5f9; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; user-select: none; touch-action: none; }
     .canvas-mount { width: 100%; height: 100%; touch-action: none; }
     .overlay { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
-    .touch-layer { display: none; position: fixed; inset-x: 0; left: 0; right: 0; bottom: 0; justify-content: space-between; align-items: flex-end; padding: 0 16px 18px; pointer-events: none; z-index: 20; }
+    .touch-layer { display: none; position: fixed; inset-x: 0; left: 0; right: 0; bottom: 0; justify-content: space-between; align-items: flex-end; padding: 0 16px max(16px, env(safe-area-inset-bottom)); pointer-events: none; z-index: 20; }
     .touch-stick { pointer-events: auto; position: relative; width: 124px; height: 124px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.25); background: rgba(2,6,23,0.58); touch-action: none; display: flex; align-items: center; justify-content: center; }
     .touch-knob { width: 46px; height: 46px; border-radius: 50%; background: rgba(251,191,36,0.82); border: 2px solid rgba(255,255,255,0.85); }
     .t-lbl { position: absolute; font-size: 10px; font-weight: 600; color: rgba(203,213,225,0.8); }
     .t-top { top: 7px; } .t-bot { bottom: 7px; } .t-l { left: 9px; } .t-r { right: 9px; }
     .touch-action { pointer-events: auto; width: 78px; height: 78px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.3); background: rgba(2,6,23,0.65); color: #fff; font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 13px; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; cursor: pointer; }
-    .touch-action small { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 10px; font-weight: 500; opacity: 0.8; }
+    .touch-action small { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 10px; font-weight: 500; opacity: 0.85; }
     .touch-action.pressed { background: rgba(251,191,36,0.85); border-color: #fcd34d; color: #020617; transform: scale(0.95); }
     .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
     .amber { color: #fcd34d; }
@@ -26,41 +26,58 @@
     .emerald { color: #6ee7b7; }
     .sky { color: #7dd3fc; }
     .muted { color: #94a3b8; font-size: 12px; }
-    .menu-backdrop { pointer-events: auto; position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 14px; background: rgba(2, 6, 23, 0.68); }
-    .menu-panel, .summary-panel { width: 100%; max-width: 820px; max-height: 94vh; overflow-y: auto; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14); background: rgba(2, 6, 23, 0.94); padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,0.6); }
-    .summary-panel { max-width: 500px; }
-    .kicker { font-size: 12px; font-weight: 600; color: rgba(252,211,77,0.9); }
-    h1, h2 { font-family: 'Chakra Petch', sans-serif; margin: 4px 0 0; color: #fff; }
-    h1 { font-size: 30px; }
-    h2 { font-size: 24px; }
-    .menu-head { border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 14px; }
-    .section-label { font-size: 12px; font-weight: 600; color: #cbd5e1; margin: 14px 0 8px; }
+    .menu-backdrop { pointer-events: auto; position: fixed; inset: 0; height: 100dvh; display: flex; align-items: center; justify-content: center; padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom)); background: rgba(2, 6, 23, 0.68); }
+    .menu-panel, .summary-panel { width: 100%; max-width: 840px; max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14); background: rgba(2, 6, 23, 0.94); box-shadow: 0 24px 60px rgba(0,0,0,0.6); }
+    .summary-panel { max-width: 500px; padding: 22px; overflow-y: auto; }
+    .kicker { font-size: 11px; font-weight: 600; color: rgba(252,211,77,0.9); }
+    h1, h2 { font-family: 'Chakra Petch', sans-serif; margin: 3px 0 0; color: #fff; }
+    h1 { font-size: 26px; line-height: 1.05; }
+    h2 { font-size: 22px; }
+    .menu-head { flex-shrink: 0; border-bottom: 1px solid rgba(255,255,255,0.1); padding: 12px 18px; }
+    .menu-body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 18px; }
+    .section-label { font-size: 11px; font-weight: 600; color: #cbd5e1; margin: 10px 0 6px; }
+    .section-label:first-child { margin-top: 0; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-    @media (max-width: 639px) { .grid-2 { grid-template-columns: 1fr; } }
-    .mt-16 { margin-top: 8px; }
-    .choice-card { text-align: left; padding: 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(15,23,42,0.75); color: #cbd5e1; cursor: pointer; }
-    .choice-card p { font-size: 12px; line-height: 1.5; margin: 6px 0 0; }
-    .choice-title { font-family: 'Chakra Petch', sans-serif; font-size: 17px; font-weight: 700; color: #fff; }
-    .seg-btn { padding: 10px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: rgba(15,23,42,0.75); color: #cbd5e1; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .mt-12 { margin-top: 8px; }
+    .choice-card { text-align: left; padding: 11px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(15,23,42,0.75); color: #cbd5e1; cursor: pointer; }
+    .choice-card p { font-size: 11.5px; line-height: 1.4; margin: 5px 0 0; }
+    .choice-title { font-family: 'Chakra Petch', sans-serif; font-size: 15px; font-weight: 700; color: #fff; }
+    .seg-btn { padding: 9px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: rgba(15,23,42,0.75); color: #cbd5e1; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
     .active-amber { border-color: #fbbf24; background: rgba(245,158,11,0.15); color: #fff; }
     .active-orange { border-color: #fb923c; background: rgba(249,115,22,0.15); color: #fff; }
     .active-sky { border-color: #38bdf8; background: rgba(14,165,233,0.15); color: #fff; }
     .active-slate { border-color: #cbd5e1; background: rgba(148,163,184,0.18); color: #fff; }
     .active-indigo { border-color: #818cf8; background: rgba(99,102,241,0.18); color: #fff; }
-    .menu-foot { margin-top: 20px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
-    .controls-help { font-size: 12px; color: #cbd5e1; line-height: 1.6; }
-    .cta-btn { padding: 12px 26px; border-radius: 8px; border: none; background: #fbbf24; color: #020617; font-family: 'Chakra Petch', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; }
-    .cta-btn:hover { background: #fcd34d; }
-    .hud-shell { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 12px; }
+    .controls-box { margin-top: 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(15,23,42,0.55); font-size: 11px; color: #cbd5e1; line-height: 1.5; }
+    .menu-foot { flex-shrink: 0; position: sticky; bottom: 0; padding: 10px 18px; border-top: 1px solid rgba(255,255,255,0.14); background: rgba(2,6,23,0.98); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .menu-foot-note { font-size: 12px; color: #94a3b8; }
+    .cta-btn { padding: 12px 26px; border-radius: 8px; border: none; background: #f97316; color: #020617; font-family: 'Chakra Petch', sans-serif; font-size: 16px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .cta-btn:hover { background: #fb923c; }
+    .desktop-only { display: block; }
+    @media (max-width: 899px), (pointer: coarse) {
+      .desktop-only { display: none !important; }
+    }
+    @media (max-width: 767px) {
+      .menu-head { padding: 10px 14px; }
+      .menu-body { padding: 10px 14px; }
+      .menu-foot { padding: 10px 14px; }
+      .menu-foot-note { display: none; }
+      .cta-btn { width: 100%; }
+      .grid-2 { grid-template-columns: 1fr; gap: 8px; }
+      h1 { font-size: 22px; }
+      .choice-card { padding: 9px 10px; }
+      .choice-title { font-size: 14px; }
+    }
+    .hud-shell { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 10px; }
     .split-divider { position: fixed; top: 0; bottom: 0; left: 50%; width: 2px; background: rgba(2,6,23,0.9); border-left: 1px solid rgba(255,255,255,0.16); }
     .hud-top, .hud-bottom { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
     .hud-bottom { align-items: flex-end; }
     .hud-left-col { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
     .hud-right-col { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
     .hud-pill, .hud-card, .minimap-box, .intro-banner { pointer-events: auto; border: 1px solid rgba(255,255,255,0.15); background: rgba(2,6,23,0.88); border-radius: 8px; padding: 7px 12px; }
-    .hud-pill .title { font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 14px; }
-    .hud-pill .sep { color: #64748b; margin: 0 6px; }
+    .hud-pill .title { font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 13px; }
+    .hud-pill .sep { color: #64748b; margin: 0 5px; }
     .hud-actions { display: flex; gap: 6px; pointer-events: auto; }
     .icon-btn { height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15); background: rgba(2,6,23,0.88); color: #e2e8f0; font-size: 12px; font-weight: 600; cursor: pointer; }
     .intro-banner { align-self: center; text-align: center; margin-top: auto; margin-bottom: 48px; border-color: rgba(251,191,36,0.35); }
@@ -69,7 +86,7 @@
     .intro-banner .sub { font-size: 12px; color: #cbd5e1; margin-top: 4px; }
     .skip-btn { pointer-events: auto; position: fixed; right: 16px; bottom: 18px; z-index: 25; border-radius: 8px; border: 1px solid rgba(252,211,77,0.6); background: rgba(2,6,23,0.92); color: #fde68a; font-family: 'Chakra Petch', sans-serif; font-size: 12px; font-weight: 700; padding: 8px 14px; cursor: pointer; }
     .skip-btn:hover { background: #fbbf24; color: #020617; }
-    .go-banner { align-self: center; border-radius: 12px; border: 1px solid rgba(252,211,77,0.6); background: rgba(2,6,23,0.92); padding: 10px 24px; font-family: 'Chakra Petch', sans-serif; font-size: 44px; font-weight: 700; color: #fcd34d; box-shadow: 0 18px 40px rgba(0,0,0,0.65); }
+    .go-banner { align-self: center; border-radius: 12px; border: 1px solid rgba(252,211,77,0.68); background: rgba(2,6,23,0.92); padding: 10px 24px; font-family: 'Chakra Petch', sans-serif; font-size: 44px; font-weight: 700; color: #fcd34d; box-shadow: 0 18px 40px rgba(0,0,0,0.65); }
     .countdown-big { align-self: center; font-family: 'Chakra Petch', sans-serif; font-size: 68px; font-weight: 700; color: #fcd34d; text-shadow: 0 4px 18px rgba(0,0,0,0.8); }
     .boost-wrap { margin-top: 6px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,0.1); }
     .boost-head { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; color: #fcd34d; margin-bottom: 3px; }
@@ -77,21 +94,20 @@
     .boost-fill { height: 100%; background: #fbbf24; border-radius: 999px; }
     .player-col { display: flex; flex-direction: column; gap: 6px; }
     .player-col.align-right { align-items: flex-end; }
-    .hud-card { min-width: 190px; padding: 8px 12px; }
-    .hud-card-head { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px; margin-bottom: 6px; font-size: 12px; }
+    .hud-card { min-width: 175px; padding: 8px 12px; }
+    .hud-card-head { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px; margin-bottom: 6px; font-size: 12px; }
     .player-id { display: flex; align-items: center; gap: 6px; font-family: 'Chakra Petch', sans-serif; font-weight: 700; }
     .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
     .hud-card-body { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     .compass-wrap { display: flex; align-items: center; gap: 8px; }
-    .compass-box { width: 32px; height: 32px; border-radius: 6px; background: #0f172a; border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; }
-    .compass-arrow { width: 20px; height: 20px; }
-    .target-name { font-size: 11px; font-weight: 600; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .compass-box { width: 30px; height: 30px; border-radius: 6px; background: #0f172a; border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; }
+    .compass-arrow { width: 18px; height: 18px; }
+    .target-name { font-size: 11px; font-weight: 600; max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .stat-box { text-align: right; }
     .stat-label { font-size: 10px; color: #94a3b8; }
     .stat-val { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700; }
     .warn-chip { background: rgba(69,26,3,0.92); border: 1px solid rgba(251,191,36,0.5); color: #fde68a; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; }
-    .hud-right { display: flex; align-items: flex-end; gap: 12px; }
-    .minimap-box { padding: 5px; }
+    .minimap-box { padding: 6px; }
     .minimap-head { display: flex; justify-content: space-between; font-size: 11px; color: #cbd5e1; margin-bottom: 4px; }
     .sum-list { margin-top: 14px; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; background: rgba(15,23,42,0.75); }
     .sum-row { display: flex; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 14px; }
@@ -357,6 +373,36 @@ var GameAudioEngine = class {
     osc.start(now);
     osc.stop(now + 0.26);
   }
+  playHelicopterFlyover(duration = 2.2) {
+    if (!this.ctx || !this.masterGain || !this.noiseBuffer || this.muted) return;
+    const now = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    src.loop = true;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(220, now);
+    filter.frequency.linearRampToValueAtTime(520, now + duration * 0.45);
+    filter.frequency.linearRampToValueAtTime(180, now + duration);
+    const lfo = this.ctx.createOscillator();
+    const lfoGain = this.ctx.createGain();
+    lfo.type = "sine";
+    lfo.frequency.value = 13.5;
+    lfoGain.gain.value = 0.09;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.01, now);
+    gain.gain.linearRampToValueAtTime(0.2, now + duration * 0.4);
+    gain.gain.exponentialRampToValueAtTime(1e-3, now + duration);
+    lfo.connect(lfoGain);
+    lfoGain.connect(gain.gain);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+    lfo.start(now);
+    src.start(now);
+    lfo.stop(now + duration + 0.05);
+    src.stop(now + duration + 0.05);
+  }
   dispose() {
     this.stopEngines();
     if (this.ctx) {
@@ -447,47 +493,63 @@ function isOnPierOrShoreApron(x, z, margin = 0.35) {
   const w = 1.45 + margin;
   if (Math.abs(u + 15) <= w) return true;
   if (Math.abs(u - 15) <= w) return true;
-  if (Math.abs(u) <= w) return true;
   if (Math.abs(v - 17.5) <= w) return true;
   if (Math.abs(v - 34.5) <= w) return true;
   return false;
 }
+var PIER_BEAM_BOXES = [
+  // Left arm
+  { minU: -16.5, maxU: -13.5, minV: 0, maxV: 36.1 },
+  // Right arm
+  { minU: 13.5, maxU: 16.5, minV: 0, maxV: 36.1 },
+  // Middle crossbar ("belka litery A")
+  { minU: -16.5, maxU: 16.5, minV: 16, maxV: 19 },
+  // Outer front edge
+  { minU: -16.5, maxU: 16.5, minV: 33, maxV: 36.1 }
+];
 function resolvePierBoatCollision(x, z, radius) {
-  const { u, v } = worldToPierLocal(x, z);
-  const minU = -16.6;
-  const maxU = 16.6;
-  const minV = 0;
-  const maxV = 36.2;
+  let { u, v } = worldToPierLocal(x, z);
   const inUnloadingZone = v >= 33.5 && v <= 49 && Math.abs(u) <= 23;
-  const clampedU = Math.max(minU, Math.min(maxU, u));
-  const clampedV = Math.max(minV, Math.min(maxV, v));
-  const du = u - clampedU;
-  const dv = v - clampedV;
-  const distSq = du * du + dv * dv;
-  if (distSq < radius * radius) {
-    let pushU = 0;
-    let pushV = 0;
-    if (distSq > 1e-6) {
-      const dist = Math.sqrt(distSq);
-      const overlap = radius - dist;
-      pushU = du / dist * overlap;
-      pushV = dv / dist * overlap;
-    } else {
-      const distOutV = maxV - v;
-      const distLeft = u - minU;
-      const distRight = maxU - u;
-      if (distOutV <= distLeft && distOutV <= distRight) {
-        pushV = distOutV + radius;
-      } else if (distLeft < distRight) {
-        pushU = -(distLeft + radius);
+  let totalPushU = 0;
+  let totalPushV = 0;
+  let hit = false;
+  for (const box of PIER_BEAM_BOXES) {
+    const clampedU = Math.max(box.minU, Math.min(box.maxU, u));
+    const clampedV = Math.max(box.minV, Math.min(box.maxV, v));
+    const du = u - clampedU;
+    const dv = v - clampedV;
+    const distSq = du * du + dv * dv;
+    if (distSq < radius * radius) {
+      hit = true;
+      let pushU = 0;
+      let pushV = 0;
+      if (distSq > 1e-6) {
+        const dist = Math.sqrt(distSq);
+        const overlap = radius - dist;
+        pushU = du / dist * overlap;
+        pushV = dv / dist * overlap;
       } else {
-        pushU = distRight + radius;
+        const dLeft = u - box.minU;
+        const dRight = box.maxU - u;
+        const dBack = v - box.minV;
+        const dFront = box.maxV - v;
+        const minEdge = Math.min(dLeft, dRight, dBack, dFront);
+        if (minEdge === dFront) pushV = dFront + radius;
+        else if (minEdge === dBack) pushV = -(dBack + radius);
+        else if (minEdge === dLeft) pushU = -(dLeft + radius);
+        else pushU = dRight + radius;
       }
+      u += pushU;
+      v += pushV;
+      totalPushU += pushU;
+      totalPushV += pushV;
     }
+  }
+  if (hit) {
     return {
       hit: true,
-      pushX: pushU * PIER_TX + pushV * PIER_NX,
-      pushZ: pushU * PIER_TZ + pushV * PIER_NZ,
+      pushX: totalPushU * PIER_TX + totalPushV * PIER_NX,
+      pushZ: totalPushU * PIER_TZ + totalPushV * PIER_NZ,
       inUnloadingZone
     };
   }
@@ -839,6 +901,24 @@ function createCharacterModel(uniformColor, helmetColor, isMajor = false) {
   rightArm.position.set(0.4, 1.4, 0);
   rightArm.castShadow = true;
   group.add(rightArm);
+  const binoculars = new THREE2.Group();
+  const binMat = new THREE2.MeshStandardMaterial({ color: 1580066, roughness: 0.4, metalness: 0.65 });
+  const lensMat = new THREE2.MeshStandardMaterial({ color: 3718648, roughness: 0.15, metalness: 0.8 });
+  for (const bx of [-0.075, 0.075]) {
+    const tube = new THREE2.Mesh(new THREE2.CylinderGeometry(0.045, 0.055, 0.2, 8), binMat);
+    tube.rotation.x = Math.PI / 2;
+    tube.position.set(bx, 0, 0);
+    binoculars.add(tube);
+    const lens = new THREE2.Mesh(new THREE2.CircleGeometry(0.04, 8), lensMat);
+    lens.position.set(bx, 0, 0.102);
+    binoculars.add(lens);
+  }
+  const bridge = new THREE2.Mesh(new THREE2.BoxGeometry(0.12, 0.03, 0.08), binMat);
+  binoculars.add(bridge);
+  binoculars.position.set(-0.18, -0.54, 0.12);
+  binoculars.rotation.x = Math.PI / 2;
+  binoculars.visible = false;
+  rightArm.add(binoculars);
   const head = new THREE2.Mesh(new THREE2.SphereGeometry(0.22, 12, 10), skinMat);
   head.position.set(0, 1.72, 0);
   head.castShadow = true;
@@ -858,7 +938,7 @@ function createCharacterModel(uniformColor, helmetColor, isMajor = false) {
     crest.position.set(0, 1.88, 0.23);
     group.add(crest);
   }
-  return { group, leftLeg, rightLeg, leftArm, rightArm };
+  return { group, leftLeg, rightLeg, leftArm, rightArm, binoculars };
 }
 function createMotorboatModel(hullColor, stripeColor, lightingRig, driverIsMajor = false) {
   const group = new THREE2.Group();
@@ -1049,24 +1129,23 @@ function createOlesznoPier(textures, lightingRig) {
     rim.castShadow = true;
     pierGroup.add(rim);
   };
-  const apron = new THREE2.Mesh(
-    new THREE2.BoxGeometry(36, 0.35, 4.2),
-    new THREE2.MeshStandardMaterial({ color: 10195586, roughness: 0.9 })
-  );
-  apron.position.set(0, 0.55, 0.2);
-  apron.receiveShadow = true;
-  pierGroup.add(apron);
-  addWalkway(-15, 18, 2.9, 36);
-  addWalkway(15, 18, 2.9, 36);
-  addWalkway(0, 18, 2.8, 36);
+  const apronMat = new THREE2.MeshStandardMaterial({ color: 10195586, roughness: 0.9 });
+  for (const armU of [-15, 15]) {
+    const pad = new THREE2.Mesh(new THREE2.BoxGeometry(4.4, 0.35, 4.2), apronMat);
+    pad.position.set(armU, 0.55, 0.2);
+    pad.receiveShadow = true;
+    pierGroup.add(pad);
+  }
+  addWalkway(-15, 17.5, 2.9, 37);
+  addWalkway(15, 17.5, 2.9, 37);
   addWalkway(0, 17.5, 33, 2.8);
   addWalkway(0, 34.5, 33, 2.9);
   const pilingGeo = new THREE2.CylinderGeometry(0.18, 0.22, 3.6, 8);
-  const uCoords = [-16.2, -13.8, -7.5, -1.2, 1.2, 7.5, 13.8, 16.2];
+  const uCoords = [-16.2, -13.8, -7.5, 0, 7.5, 13.8, 16.2];
   const vCoords = [2.5, 9.5, 17.5, 26, 34.5];
   for (const u of uCoords) {
     for (const v of vCoords) {
-      const onLong = Math.abs(u + 15) < 1.6 || Math.abs(u - 15) < 1.6 || Math.abs(u) < 1.6;
+      const onLong = Math.abs(u + 15) < 1.6 || Math.abs(u - 15) < 1.6;
       const onCross = Math.abs(v - 17.5) < 1.6 || Math.abs(v - 34.5) < 1.6;
       if (!onLong && !onCross) continue;
       const pile = new THREE2.Mesh(pilingGeo, pilingMat);
@@ -1866,22 +1945,26 @@ var BucierzGameEngine = class {
     this.racers = [];
     this.keys = /* @__PURE__ */ new Set();
     this.touchInput = { x: 0, y: 0, action: false };
-    // Camera state
-    this.zoomDist = 44;
-    this.cam1Pos = new THREE4.Vector3(0, 40, -100);
+    // Camera state (wider default framing + dynamic speed/boost pull-back)
+    this.zoomDist = 60;
+    this.cam1Pos = new THREE4.Vector3(0, 46, -100);
     this.cam1Look = new THREE4.Vector3(0, 0, -140);
-    this.cam2Pos = new THREE4.Vector3(0, 40, -100);
+    this.cam2Pos = new THREE4.Vector3(0, 46, -100);
     this.cam2Look = new THREE4.Vector3(0, 0, -140);
+    this.cam1Fov = 48;
+    this.cam2Fov = 48;
     // Simulation state
     this.config = {
       mode: "regatta",
+      rival: "solo",
       playerCount: 1,
       lighting: "golden"
     };
     this.phase = "menu";
     this.phaseTimer = 0;
-    this.introDuration = 4.6;
+    this.introDuration = 5;
     this.introTriggeredWhistle = false;
+    this.introShot2CutDone = false;
     this.goBannerTimer = 0;
     this.lastCountdownInt = 4;
     this.elapsedTime = 0;
@@ -1915,9 +1998,9 @@ var BucierzGameEngine = class {
         return;
       }
       if (e.code === "Equal" || e.code === "NumpadAdd") {
-        this.zoomDist = Math.max(22, this.zoomDist - 4);
+        this.zoomDist = Math.max(32, this.zoomDist - 5);
       } else if (e.code === "Minus" || e.code === "NumpadSubtract") {
-        this.zoomDist = Math.min(82, this.zoomDist + 4);
+        this.zoomDist = Math.min(108, this.zoomDist + 5);
       } else if (e.code === "KeyM" && this.phase !== "menu") {
         this.toggleMute();
       }
@@ -1926,7 +2009,7 @@ var BucierzGameEngine = class {
       this.keys.delete(e.code);
     };
     this.handleWheel = (e) => {
-      this.zoomDist = THREE4.MathUtils.clamp(this.zoomDist + e.deltaY * 0.025, 22, 82);
+      this.zoomDist = THREE4.MathUtils.clamp(this.zoomDist + e.deltaY * 0.03, 32, 108);
     };
     this.handleContextLost = (e) => {
       e.preventDefault();
@@ -1981,8 +2064,8 @@ var BucierzGameEngine = class {
     this.renderer.domElement.style.touchAction = "none";
     container.appendChild(this.renderer.domElement);
     this.scene = new THREE4.Scene();
-    this.camera1 = new THREE4.PerspectiveCamera(40, w / h, 0.8, 1200);
-    this.camera2 = new THREE4.PerspectiveCamera(40, w / h, 0.8, 1200);
+    this.camera1 = new THREE4.PerspectiveCamera(48, w / h, 0.8, 1200);
+    this.camera2 = new THREE4.PerspectiveCamera(48, w / h, 0.8, 1200);
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
     this.textures = createProceduralTextures(maxAniso);
     this.lightingRig = createLightingRig(this.scene, this.renderer, this.isSoftwareGl);
@@ -1991,7 +2074,7 @@ var BucierzGameEngine = class {
     this.scene.add(this.regattaGroup);
     this.scene.add(this.evacGroup);
     this.scene.add(this.airSupportGroup);
-    this.setupRacers(1);
+    this.setupRacers("solo");
     this.lightingRig.applyPreset(this.config.lighting);
     if (!this.isSoftwareGl) {
       this.renderer.compile(this.scene, this.camera1);
@@ -2155,23 +2238,25 @@ var BucierzGameEngine = class {
     this.particleInstanced.count = 0;
     this.scene.add(this.particleInstanced);
   }
-  setupRacers(playerCount) {
+  setupRacers(rival) {
     for (const r of this.racers) {
       this.scene.remove(r.runnerHandle.group);
       this.scene.remove(r.boatHandle.group);
     }
     this.racers = [];
     const defs = [
-      { id: 1, name: "Mjr [Gracz 1]", isBot: false, hull: 1981023, stripe: 3718648, hex: "#38bdf8" },
-      {
+      { id: 1, name: "Mjr [Gracz 1]", isBot: false, hull: 1981023, stripe: 3718648, hex: "#38bdf8" }
+    ];
+    if (rival === "bot" || rival === "split") {
+      defs.push({
         id: 2,
-        name: playerCount === 2 ? "Gracz 2" : "Bot (Komandor)",
-        isBot: playerCount === 1,
+        name: rival === "split" ? "Gracz 2" : "Bot (Komandor)",
+        isBot: rival === "bot",
         hull: 4988196,
         stripe: 16347926,
         hex: "#f97316"
-      }
-    ];
+      });
+    }
     defs.forEach((def) => {
       const spawn = def.id === 1 ? RUNNER_SPAWNS.p1 : RUNNER_SPAWNS.p2;
       const slip = def.id === 1 ? BOAT_SLIPS.p1 : BOAT_SLIPS.p2;
@@ -2389,7 +2474,10 @@ var BucierzGameEngine = class {
   }
   startGame(config2) {
     this.audio.unlock();
-    this.config = { ...config2 };
+    this.config = {
+      ...config2,
+      playerCount: config2.rival === "split" ? 2 : 1
+    };
     this.wakeNodes = [];
     this.particles = [];
     this.elapsedTime = 0;
@@ -2402,23 +2490,25 @@ var BucierzGameEngine = class {
     this.finishReason = "";
     this.lastCountdownInt = 4;
     this.introTriggeredWhistle = false;
+    this.introShot2CutDone = false;
     this.goBannerTimer = 0;
-    this.setupRacers(config2.playerCount);
-    if (config2.mode === "regatta") {
+    this.setupRacers(this.config.rival);
+    if (this.config.mode === "regatta") {
       this.buildRegattaEntities();
     } else {
       this.buildEvacEntities();
     }
-    this.setLighting(config2.lighting);
+    this.setLighting(this.config.lighting);
     this.phase = "intro";
     this.phaseTimer = 0;
-    const camStart = pierLocalToWorld(0.65, 30.8);
-    const lookStart = pierLocalToWorld(14, 125);
-    this.cam1Pos.set(camStart.x, PIER_DECK_Y + 2.35, camStart.z);
-    this.cam1Look.set(lookStart.x, 5.5, lookStart.z);
+    this.cam1Pos.set(22, 11.5, 56);
+    this.cam1Look.set(8, 3.5, -28);
     this.cam2Pos.copy(this.cam1Pos);
     this.cam2Look.copy(this.cam1Look);
+    this.cam1Fov = 54;
+    this.cam2Fov = 54;
     this.spawnIntroAirdrop();
+    this.audio.playHelicopterFlyover(2.3);
     this.emitHud();
   }
   skipIntro() {
@@ -2427,10 +2517,22 @@ var BucierzGameEngine = class {
       this.introTriggeredWhistle = true;
       this.audio.playCountdownBeep(true);
     }
+    const p1 = this.racers[0];
+    if (p1) {
+      p1.runnerHandle.binoculars.visible = false;
+      p1.runnerHandle.rightArm.rotation.set(0, 0, 0);
+      p1.runnerHandle.leftArm.rotation.set(0, 0, 0);
+    }
     this.goBannerTimer = 1.6;
     this.finishIntroTransition();
   }
   finishIntroTransition() {
+    const p1 = this.racers[0];
+    if (p1) {
+      p1.runnerHandle.binoculars.visible = false;
+      p1.runnerHandle.rightArm.rotation.set(0, 0, 0);
+      p1.runnerHandle.leftArm.rotation.set(0, 0, 0);
+    }
     this.phase = "playing";
     if (this.config.mode === "regatta") {
       for (let i = this.paratroopers.length - 1; i >= 0; i--) {
@@ -2454,7 +2556,7 @@ var BucierzGameEngine = class {
     this.audio.stopEngines();
     this.clearModeEntities();
     this.dockTargetRing.visible = false;
-    this.setupRacers(1);
+    this.setupRacers("solo");
     this.emitHud();
   }
   toggleMute() {
@@ -2502,50 +2604,122 @@ var BucierzGameEngine = class {
       const targetX = 12 + Math.sin(t) * 28;
       const targetZ = -105 + Math.cos(t * 0.7) * 25;
       this.cam1Look.set(targetX, 0, targetZ);
-      this.cam1Pos.set(targetX - 38 + Math.cos(t) * 18, 42, targetZ + 52);
+      this.cam1Pos.set(targetX - 42 + Math.cos(t) * 18, 48, targetZ + 58);
+      this.cam1Fov = THREE4.MathUtils.damp(this.cam1Fov, 46, 4, dt);
       this.lightingRig.updateSunFollow(targetX, targetZ);
       return;
     }
     if (this.phase === "intro") {
       this.phaseTimer += dt;
       this.updateAirAndDrops(dt, totalTime);
-      const camStart = pierLocalToWorld(0.65, 30.8);
-      const lookStart = pierLocalToWorld(14, 125);
-      const startX = camStart.x;
-      const startY = PIER_DECK_Y + 2.35;
-      const startZ = camStart.z;
-      if (this.phaseTimer < 3.55) {
-        const sway = Math.sin(this.phaseTimer * 0.9) * 0.35;
-        this.cam1Pos.set(startX + sway * 0.4, startY, startZ);
-        this.cam1Look.set(lookStart.x + sway * 3, 5.5 - this.phaseTimer * 0.9, lookStart.z);
-        this.cam2Pos.copy(this.cam1Pos);
-        this.cam2Look.copy(this.cam1Look);
+      const p1 = this.racers[0];
+      const w = this.container.clientWidth || window.innerWidth;
+      const h = this.container.clientHeight || window.innerHeight;
+      const aspect = Math.max(0.4, w / Math.max(1, h));
+      const camShoulder = pierLocalToWorld(-0.45, 31.2);
+      const lookShoulder = pierLocalToWorld(8, 108);
+      const shoulderY = PIER_DECK_Y + 2.22;
+      if (this.phaseTimer < 2) {
+        const p = Math.min(1, this.phaseTimer / 2);
+        const ease = p * p * (3 - 2 * p);
+        const pierMid = pierLocalToWorld(0, 18);
+        this.cam1Pos.set(
+          THREE4.MathUtils.lerp(22, 6, ease),
+          THREE4.MathUtils.lerp(11.5, 16.5, ease),
+          THREE4.MathUtils.lerp(56, -78, ease)
+        );
+        this.cam1Look.set(
+          THREE4.MathUtils.lerp(8, pierMid.x, ease),
+          THREE4.MathUtils.lerp(4, 2.5, ease),
+          THREE4.MathUtils.lerp(-28, pierMid.z, ease)
+        );
+        this.cam1Fov = THREE4.MathUtils.damp(this.cam1Fov, aspect < 1 ? 62 : 52, 6, dt);
+      } else if (this.phaseTimer < 4) {
+        if (!this.introShot2CutDone) {
+          this.introShot2CutDone = true;
+          this.cam1Pos.set(camShoulder.x, shoulderY, camShoulder.z);
+          this.cam1Look.set(lookShoulder.x, 7.5, lookShoulder.z);
+          this.cam1Fov = aspect < 1 ? 56 : 44;
+        }
+        const localT = this.phaseTimer - 2;
+        const sway = Math.sin(localT * 1.4) * 0.28;
+        this.cam1Pos.set(camShoulder.x + sway * 0.25, shoulderY, camShoulder.z);
+        this.cam1Look.set(
+          lookShoulder.x + sway * 2.5,
+          THREE4.MathUtils.lerp(7.5, 1.2, Math.min(1, localT / 1.85)),
+          lookShoulder.z
+        );
+        this.cam1Fov = THREE4.MathUtils.damp(this.cam1Fov, aspect < 1 ? 56 : 44, 5, dt);
+        if (p1) {
+          p1.runnerHandle.binoculars.visible = true;
+          p1.runnerHandle.rightArm.rotation.x = THREE4.MathUtils.damp(
+            p1.runnerHandle.rightArm.rotation.x,
+            -1.66,
+            10,
+            dt
+          );
+          p1.runnerHandle.rightArm.rotation.z = THREE4.MathUtils.damp(
+            p1.runnerHandle.rightArm.rotation.z,
+            0.22,
+            10,
+            dt
+          );
+        }
       } else {
         if (!this.introTriggeredWhistle) {
           this.introTriggeredWhistle = true;
           this.audio.playCountdownBeep(true);
-          this.goBannerTimer = 1.6;
+          this.goBannerTimer = 1.8;
         }
-        const p = Math.min(1, (this.phaseTimer - 3.55) / (this.introDuration - 3.55));
-        const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-        const p1 = this.racers[0];
-        const targetX = p1.footX;
-        const targetZ = p1.footZ;
-        const endPosY = this.zoomDist * Math.sin(50 * Math.PI / 180);
-        const endPosZ = targetZ + this.zoomDist * Math.cos(50 * Math.PI / 180);
+        if (this.goBannerTimer > 0) {
+          this.goBannerTimer = Math.max(0, this.goBannerTimer - dt);
+        }
+        if (p1) {
+          p1.runnerHandle.binoculars.visible = false;
+          p1.runnerHandle.rightArm.rotation.z = THREE4.MathUtils.damp(
+            p1.runnerHandle.rightArm.rotation.z,
+            0,
+            12,
+            dt
+          );
+          const slipTarget = BOAT_SLIPS.p1.pierTarget;
+          const dx = slipTarget.x - p1.footX;
+          const dz = slipTarget.z - p1.footZ;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 1.2) {
+            const nx = dx / dist;
+            const nz = dz / dist;
+            p1.footX += nx * 8.6 * dt;
+            p1.footZ += nz * 8.6 * dt;
+            p1.footHeading = Math.atan2(nx, nz);
+            p1.stridePhase += dt * 16;
+            const swing = Math.sin(p1.stridePhase) * 0.78;
+            p1.runnerHandle.group.position.set(p1.footX, PIER_DECK_Y, p1.footZ);
+            p1.runnerHandle.group.rotation.y = p1.footHeading;
+            p1.runnerHandle.leftLeg.rotation.x = swing;
+            p1.runnerHandle.rightLeg.rotation.x = -swing;
+            p1.runnerHandle.leftArm.rotation.x = -swing * 0.85;
+            p1.runnerHandle.rightArm.rotation.x = swing * 0.85;
+          }
+        }
+        const p = Math.min(1, (this.phaseTimer - 4) / (this.introDuration - 4));
+        const ease = 1 - Math.pow(1 - p, 3);
+        const endFraming = this.computeGameplayCameraTarget(p1, aspect);
         this.cam1Pos.set(
-          THREE4.MathUtils.lerp(startX, targetX, ease),
-          THREE4.MathUtils.lerp(startY, endPosY, ease),
-          THREE4.MathUtils.lerp(startZ, endPosZ, ease)
+          THREE4.MathUtils.lerp(camShoulder.x, endFraming.posX, ease),
+          THREE4.MathUtils.lerp(shoulderY, endFraming.posY, ease),
+          THREE4.MathUtils.lerp(camShoulder.z, endFraming.posZ, ease)
         );
         this.cam1Look.set(
-          THREE4.MathUtils.lerp(lookStart.x, targetX, ease),
-          THREE4.MathUtils.lerp(2.5, 0, ease),
-          THREE4.MathUtils.lerp(lookStart.z, targetZ, ease)
+          THREE4.MathUtils.lerp(lookShoulder.x, endFraming.lookX, ease),
+          THREE4.MathUtils.lerp(1.5, 0, ease),
+          THREE4.MathUtils.lerp(lookShoulder.z, endFraming.lookZ, ease)
         );
-        this.cam2Pos.copy(this.cam1Pos);
-        this.cam2Look.copy(this.cam1Look);
+        this.cam1Fov = THREE4.MathUtils.lerp(aspect < 1 ? 56 : 44, endFraming.fov, ease);
       }
+      this.cam2Pos.copy(this.cam1Pos);
+      this.cam2Look.copy(this.cam1Look);
+      this.cam2Fov = this.cam1Fov;
       this.lightingRig.updateSunFollow(this.cam1Look.x, this.cam1Look.z);
       if (this.phaseTimer >= this.introDuration) {
         this.finishIntroTransition();
@@ -2942,6 +3116,25 @@ var BucierzGameEngine = class {
             }
           }
         }
+        if (a.y < 23 && Math.random() < dt * 28) {
+          const rightX = Math.cos(a.heading);
+          const rightZ = -Math.sin(a.heading);
+          const fwdX = Math.sin(a.heading);
+          const fwdZ = Math.cos(a.heading);
+          for (const side of [-2.4, 2.4]) {
+            this.spawnParticle(
+              a.x + rightX * side - fwdX * 3.2,
+              a.y + 0.6,
+              a.z + rightZ * side - fwdZ * 3.2,
+              -fwdX * 5 + (Math.random() - 0.5) * 1.2,
+              (Math.random() - 0.5) * 0.6,
+              -fwdZ * 5 + (Math.random() - 0.5) * 1.2,
+              0.65,
+              0.45,
+              15857145
+            );
+          }
+        }
       } else if (a.planeHandle) {
         a.planeHandle.propLeft.rotation.z += dt * 42;
         a.planeHandle.propRight.rotation.z -= dt * 42;
@@ -3038,64 +3231,32 @@ var BucierzGameEngine = class {
     }
   }
   spawnIntroAirdrop() {
-    const dropPoint = pierLocalToWorld(8, 108);
-    const startPoint = pierLocalToWorld(-42, 92);
-    const endPoint = pierLocalToWorld(72, 128);
-    const dx = endPoint.x - startPoint.x;
-    const dz = endPoint.z - startPoint.z;
+    const dropPoint1 = pierLocalToWorld(10, 92);
+    const startPoint1 = { x: 24, z: -22 };
+    const endPoint1 = pierLocalToWorld(6, 138);
+    const dx = endPoint1.x - startPoint1.x;
+    const dz = endPoint1.z - startPoint1.z;
     const heading = Math.atan2(dx, dz);
     const speed = 34;
-    const altitude = 28;
-    const planeHandle = createTransportPlaneModel();
-    planeHandle.group.position.set(startPoint.x, altitude, startPoint.z);
-    planeHandle.group.rotation.y = heading;
-    this.airSupportGroup.add(planeHandle.group);
-    this.aircraft.push({
-      kind: "plane",
-      role: "airdrop",
-      x: startPoint.x,
-      y: altitude,
-      z: startPoint.z,
-      heading,
-      speed,
-      turnRate: 0.03,
-      dropTriggerDist: 28,
-      dropX: dropPoint.x,
-      dropZ: dropPoint.z,
-      dropsRemaining: 3,
-      dropCooldown: 0,
-      dropFallSpeed: 11.5,
-      orbitCenterX: 0,
-      orbitCenterZ: 0,
-      orbitRadius: 0,
-      orbitAngle: 0,
-      orbitAngularSpeed: 0,
-      downwashTimer: 0,
-      isIntro: true,
-      life: 0,
-      maxLife: 4.5,
-      planeHandle
-    });
-    const heliStart = pierLocalToWorld(-26, 76);
-    const heliHandle = createHelicopterModel(this.textures.contactShadow);
-    heliHandle.group.position.set(heliStart.x, 22, heliStart.z);
-    heliHandle.group.rotation.y = heading;
-    this.airSupportGroup.add(heliHandle.group);
+    const leadHandle = createHelicopterModel(this.textures.contactShadow);
+    leadHandle.group.position.set(startPoint1.x, 16.5, startPoint1.z);
+    leadHandle.group.rotation.y = heading;
+    this.airSupportGroup.add(leadHandle.group);
     this.aircraft.push({
       kind: "heli",
-      role: "support_patrol",
-      x: heliStart.x,
-      y: 22,
-      z: heliStart.z,
+      role: "airdrop",
+      x: startPoint1.x,
+      y: 16.5,
+      z: startPoint1.z,
       heading,
-      speed: 20,
-      turnRate: 0.04,
-      dropTriggerDist: 0,
-      dropX: 0,
-      dropZ: 0,
-      dropsRemaining: 0,
+      speed,
+      turnRate: 0.06,
+      dropTriggerDist: 30,
+      dropX: dropPoint1.x,
+      dropZ: dropPoint1.z,
+      dropsRemaining: 2,
       dropCooldown: 0,
-      dropFallSpeed: 0,
+      dropFallSpeed: 11.2,
       orbitCenterX: 0,
       orbitCenterZ: 0,
       orbitRadius: 0,
@@ -3104,8 +3265,45 @@ var BucierzGameEngine = class {
       downwashTimer: 0,
       isIntro: true,
       life: 0,
-      maxLife: 8,
-      heliHandle
+      maxLife: 5.5,
+      heliHandle: leadHandle
+    });
+    const rightX = Math.cos(heading);
+    const rightZ = -Math.sin(heading);
+    const fwdX = Math.sin(heading);
+    const fwdZ = Math.cos(heading);
+    const wingStartX = startPoint1.x + rightX * 14 - fwdX * 14;
+    const wingStartZ = startPoint1.z + rightZ * 14 - fwdZ * 14;
+    const wingDrop = pierLocalToWorld(24, 108);
+    const wingHandle = createHelicopterModel(this.textures.contactShadow);
+    wingHandle.group.position.set(wingStartX, 19, wingStartZ);
+    wingHandle.group.rotation.y = heading;
+    this.airSupportGroup.add(wingHandle.group);
+    this.aircraft.push({
+      kind: "heli",
+      role: "airdrop",
+      x: wingStartX,
+      y: 19,
+      z: wingStartZ,
+      heading,
+      speed,
+      turnRate: 0.055,
+      dropTriggerDist: 30,
+      dropX: wingDrop.x,
+      dropZ: wingDrop.z,
+      dropsRemaining: 2,
+      dropCooldown: 0.18,
+      dropFallSpeed: 11.6,
+      orbitCenterX: 0,
+      orbitCenterZ: 0,
+      orbitRadius: 0,
+      orbitAngle: 0,
+      orbitAngularSpeed: 0,
+      downwashTimer: 0.16,
+      isIntro: true,
+      life: 0,
+      maxLife: 5.8,
+      heliHandle: wingHandle
     });
   }
   spawnSupportHelicopters() {
@@ -3396,7 +3594,7 @@ var BucierzGameEngine = class {
     }
   }
   getHumanInput(id) {
-    if (this.config.playerCount === 1 && id === 1) {
+    if (this.config.rival !== "split" && id === 1) {
       const left = this.keys.has("KeyA") || this.keys.has("ArrowLeft") ? -1 : 0;
       const right = this.keys.has("KeyD") || this.keys.has("ArrowRight") ? 1 : 0;
       const up = this.keys.has("KeyW") || this.keys.has("ArrowUp") ? 1 : 0;
@@ -3856,24 +4054,30 @@ var BucierzGameEngine = class {
     this.phase = "finished";
     this.winnerId = winner.id;
     this.winnerName = winner.name;
-    this.finishReason = `Uko\u0144czono regaty w czasie ${this.formatTime(this.elapsedTime)}`;
+    this.finishReason = this.config.rival === "solo" ? `Wy\u015Bcig solo uko\u0144czony w czasie ${this.formatTime(this.elapsedTime)}` : `Uko\u0144czono regaty w czasie ${this.formatTime(this.elapsedTime)}`;
     this.emitHud();
   }
   finishEvacuation() {
     this.phase = "finished";
     const r1 = this.racers[0];
     const r2 = this.racers[1];
-    if (r1.evacuatedTotal > r2.evacuatedTotal) {
+    if (!r2 || this.config.rival === "solo") {
       this.winnerId = 1;
       this.winnerName = r1.name;
+      this.finishReason = `Ewakuowano solo: ${r1.evacuatedTotal} \u017Co\u0142nierzy na molo w Olesznie`;
+    } else if (r1.evacuatedTotal > r2.evacuatedTotal) {
+      this.winnerId = 1;
+      this.winnerName = r1.name;
+      this.finishReason = `Ewakuowano: ${r1.name} (${r1.evacuatedTotal}) \xB7 ${r2.name} (${r2.evacuatedTotal})`;
     } else if (r2.evacuatedTotal > r1.evacuatedTotal) {
       this.winnerId = 2;
       this.winnerName = r2.name;
+      this.finishReason = `Ewakuowano: ${r1.name} (${r1.evacuatedTotal}) \xB7 ${r2.name} (${r2.evacuatedTotal})`;
     } else {
       this.winnerId = 0;
       this.winnerName = "Remis";
+      this.finishReason = `Ewakuowano: ${r1.name} (${r1.evacuatedTotal}) \xB7 ${r2.name} (${r2.evacuatedTotal})`;
     }
-    this.finishReason = `Ewakuowano: ${r1.name} (${r1.evacuatedTotal}) \xB7 ${r2.name} (${r2.evacuatedTotal})`;
     this.audio.playOffloadSuccess();
     this.emitHud();
   }
@@ -3883,38 +4087,61 @@ var BucierzGameEngine = class {
     const ms = Math.floor(sec % 1 * 100);
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${String(ms).padStart(2, "0")}`;
   }
+  computeGameplayCameraTarget(r, aspect) {
+    const pitchRad = 52 * Math.PI / 180;
+    const tx = r.stage === "foot" ? r.footX : r.boatX;
+    const tz = r.stage === "foot" ? r.footZ : r.boatZ;
+    const speed = r.stage === "boat" ? Math.hypot(r.boatVx, r.boatVz) : 0;
+    const speedRatio = THREE4.MathUtils.clamp(speed / 24, 0, 1.35);
+    const portraitExtraDist = aspect < 1 ? (1 - Math.max(0.42, aspect)) * 22 : 0;
+    const effDist = this.zoomDist + portraitExtraDist + speedRatio * 10 + r.boostLevel * 14;
+    const height = effDist * Math.sin(pitchRad);
+    const back = effDist * Math.cos(pitchRad);
+    const leadX = r.stage === "boat" ? r.boatVx * 0.48 : 0;
+    const leadZ = r.stage === "boat" ? r.boatVz * 0.48 : 0;
+    const portraitFovBonus = aspect < 1 ? Math.min(20, (1 - Math.max(0.42, aspect)) * 36) : 0;
+    const fov = 47 + portraitFovBonus + speedRatio * 2.5 + r.boostLevel * 4.5;
+    return {
+      posX: tx + leadX,
+      posY: height,
+      posZ: tz + leadZ + back,
+      lookX: tx + leadX,
+      lookZ: tz + leadZ,
+      fov
+    };
+  }
   updateCameras(dt) {
-    const pitchRad = 50 * Math.PI / 180;
-    const height = this.zoomDist * Math.sin(pitchRad);
-    const back = this.zoomDist * Math.cos(pitchRad);
-    const updateSingleCam = (r, camPos, camLook) => {
-      const tx = r.stage === "foot" ? r.footX : r.boatX;
-      const tz = r.stage === "foot" ? r.footZ : r.boatZ;
-      const leadX = r.stage === "boat" ? r.boatVx * 0.32 : 0;
-      const leadZ = r.stage === "boat" ? r.boatVz * 0.32 : 0;
+    const w = this.container.clientWidth || window.innerWidth;
+    const h = this.container.clientHeight || window.innerHeight;
+    const split = this.config.rival === "split" && this.phase !== "menu";
+    const aspect = split ? Math.max(0.4, w / 2 / Math.max(1, h)) : Math.max(0.4, w / Math.max(1, h));
+    const updateSingleCam = (r, camPos, camLook, currentFov) => {
+      const target = this.computeGameplayCameraTarget(r, aspect);
       const shakeX = r.cameraShake > 0 ? (Math.random() - 0.5) * r.cameraShake * 2.2 : 0;
       const shakeY = r.cameraShake > 0 ? (Math.random() - 0.5) * r.cameraShake * 1.6 : 0;
-      camLook.x = THREE4.MathUtils.damp(camLook.x, tx + leadX, 6.5, dt);
-      camLook.z = THREE4.MathUtils.damp(camLook.z, tz + leadZ, 6.5, dt);
-      camPos.x = THREE4.MathUtils.damp(camPos.x, tx + leadX + shakeX, 5.5, dt);
-      camPos.y = THREE4.MathUtils.damp(camPos.y, height + shakeY, 5.5, dt);
-      camPos.z = THREE4.MathUtils.damp(camPos.z, tz + leadZ + back, 5.5, dt);
+      camLook.x = THREE4.MathUtils.damp(camLook.x, target.lookX, 6.2, dt);
+      camLook.z = THREE4.MathUtils.damp(camLook.z, target.lookZ, 6.2, dt);
+      camPos.x = THREE4.MathUtils.damp(camPos.x, target.posX + shakeX, 5.2, dt);
+      camPos.y = THREE4.MathUtils.damp(camPos.y, target.posY + shakeY, 4.5, dt);
+      camPos.z = THREE4.MathUtils.damp(camPos.z, target.posZ, 4.8, dt);
+      return THREE4.MathUtils.damp(currentFov, target.fov, 4.5, dt);
     };
     if (this.racers[0]) {
-      updateSingleCam(this.racers[0], this.cam1Pos, this.cam1Look);
+      this.cam1Fov = updateSingleCam(this.racers[0], this.cam1Pos, this.cam1Look, this.cam1Fov);
       this.lightingRig.updateSunFollow(this.cam1Look.x, this.cam1Look.z);
     }
-    if (this.config.playerCount === 2 && this.racers[1]) {
-      updateSingleCam(this.racers[1], this.cam2Pos, this.cam2Look);
+    if (split && this.racers[1]) {
+      this.cam2Fov = updateSingleCam(this.racers[1], this.cam2Pos, this.cam2Look, this.cam2Fov);
     }
   }
   renderFrame() {
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
-    const split = this.config.playerCount === 2 && this.phase !== "menu";
+    const split = this.config.rival === "split" && this.phase !== "menu";
     if (!split) {
       this.renderer.setScissorTest(false);
       this.renderer.setViewport(0, 0, w, h);
+      this.camera1.fov = this.cam1Fov;
       this.camera1.aspect = w / h;
       this.camera1.updateProjectionMatrix();
       this.camera1.position.copy(this.cam1Pos);
@@ -3925,6 +4152,7 @@ var BucierzGameEngine = class {
       this.renderer.setScissorTest(true);
       this.renderer.setViewport(0, 0, halfW, h);
       this.renderer.setScissor(0, 0, halfW, h);
+      this.camera1.fov = this.cam1Fov;
       this.camera1.aspect = halfW / h;
       this.camera1.updateProjectionMatrix();
       this.camera1.position.copy(this.cam1Pos);
@@ -3932,6 +4160,7 @@ var BucierzGameEngine = class {
       this.renderer.render(this.scene, this.camera1);
       this.renderer.setViewport(halfW, 0, w - halfW, h);
       this.renderer.setScissor(halfW, 0, w - halfW, h);
+      this.camera2.fov = this.cam2Fov;
       this.camera2.aspect = (w - halfW) / h;
       this.camera2.updateProjectionMatrix();
       this.camera2.position.copy(this.cam2Pos);
@@ -4033,6 +4262,7 @@ var BucierzGameEngine = class {
     this.onHudUpdate({
       phase: this.phase,
       mode: this.config.mode,
+      rival: this.config.rival,
       playerCount: this.config.playerCount,
       lighting: this.config.lighting,
       countdownValue: Math.max(0, Math.ceil(this.phaseTimer)),
@@ -4124,6 +4354,7 @@ touchLayer.className = "touch-layer";
 root.appendChild(touchLayer);
 var config = {
   mode: "regatta",
+  rival: "solo",
   playerCount: 1,
   lighting: "golden"
 };
@@ -4134,6 +4365,10 @@ var engine = new BucierzGameEngine(canvasMount, (hud) => {
   updateTouchVisibility(hud);
 });
 var touchState = { x: 0, y: 0, action: false, pointerId: -1 };
+function isSplitAllowed() {
+  const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+  return !coarse && window.innerWidth >= 900;
+}
 function isTouchUiActive() {
   const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false;
   const hasTouch = "ontouchstart" in window || navigator.maxTouchPoints > 0;
@@ -4215,6 +4450,11 @@ function updateTouchVisibility(hud) {
   touchLayer.style.display = show ? "flex" : "none";
 }
 window.addEventListener("resize", () => {
+  if (!isSplitAllowed() && config.rival === "split") {
+    config.rival = "solo";
+    config.playerCount = 1;
+    if (lastHud && lastHud.phase === "menu") renderUi(lastHud);
+  }
   if (lastHud) updateTouchVisibility(lastHud);
 });
 function fmtTime(sec) {
@@ -4271,17 +4511,18 @@ function renderPlayerCard(pl, mode, right) {
     </div>
   `;
 }
-function drawMinimap(canvas, hud) {
+function drawMinimap(canvas, hud, compact) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const w = canvas.width;
   const h = canvas.height;
   ctx.clearRect(0, 0, w, h);
+  const pad = compact ? 7 : 10;
   const toMap = (wx, wz) => [
-    (wx + 285) / 565 * (w - 14) + 7,
-    (wz + 270) / 545 * (h - 14) + 7
+    (wx + 285) / 565 * (w - pad * 2) + pad,
+    (wz + 270) / 545 * (h - pad * 2) + pad
   ];
-  ctx.fillStyle = "rgba(10,16,26,0.92)";
+  ctx.fillStyle = "rgba(10,16,26,0.94)";
   ctx.fillRect(0, 0, w, h);
   ctx.beginPath();
   LAKE_POLYGON.forEach((pt, i) => {
@@ -4290,50 +4531,77 @@ function drawMinimap(canvas, hud) {
     else ctx.lineTo(mx, my);
   });
   ctx.closePath();
-  ctx.fillStyle = "rgba(20,74,92,0.88)";
+  ctx.fillStyle = "rgba(20,78,98,0.9)";
   ctx.fill();
-  ctx.strokeStyle = "rgba(148,163,184,0.45)";
-  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = "rgba(203,213,225,0.55)";
+  ctx.lineWidth = 1.5;
   ctx.stroke();
   const [ix, iy] = toMap(LAKE_ISLET.x, LAKE_ISLET.z);
   ctx.beginPath();
-  ctx.arc(ix, iy, 3, 0, Math.PI * 2);
-  ctx.fillStyle = "#364d2b";
+  ctx.arc(ix, iy, compact ? 3.2 : 4.8, 0, Math.PI * 2);
+  ctx.fillStyle = "#425e33";
   ctx.fill();
-  const pOut = pierLocalToWorld(0, 34);
-  const [p0x, p0y] = toMap(PIER_ORIGIN.x, PIER_ORIGIN.z);
-  const [p1x, p1y] = toMap(pOut.x, pOut.z);
-  ctx.strokeStyle = "#d6b88d";
-  ctx.lineWidth = 2.5;
+  const drawSeg = (a, b) => {
+    const [ax, ay] = toMap(a.x, a.z);
+    const [bx, by] = toMap(b.x, b.z);
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+  };
+  ctx.strokeStyle = "#e7cba0";
+  ctx.lineWidth = compact ? 1.8 : 2.5;
+  drawSeg(pierLocalToWorld(-15, 0), pierLocalToWorld(-15, 35));
+  drawSeg(pierLocalToWorld(15, 0), pierLocalToWorld(15, 35));
+  drawSeg(pierLocalToWorld(-15, 35), pierLocalToWorld(15, 35));
+  drawSeg(pierLocalToWorld(-15, 17.5), pierLocalToWorld(15, 17.5));
+  const [slipX, slipY] = toMap(BOAT_SLIPS.p1.x, BOAT_SLIPS.p1.z);
   ctx.beginPath();
-  ctx.moveTo(p0x, p0y);
-  ctx.lineTo(p1x, p1y);
-  ctx.stroke();
+  ctx.arc(slipX, slipY, compact ? 2.4 : 3.2, 0, Math.PI * 2);
+  ctx.fillStyle = "#38bdf8";
+  ctx.fill();
   if (hud.mode === "regatta") {
     hud.buoys.forEach((b) => {
       const [bx, by] = toMap(b.x, b.z);
+      const r = b.isNextForP1 ? compact ? 4.4 : 6 : compact ? 2.8 : 3.8;
+      if (b.isNextForP1) {
+        ctx.beginPath();
+        ctx.arc(bx, by, r + 2.8, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(253,224,71,0.75)";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
       ctx.beginPath();
-      ctx.arc(bx, by, b.isNextForP1 ? 3.8 : 2.5, 0, Math.PI * 2);
+      ctx.arc(bx, by, r, 0, Math.PI * 2);
       ctx.fillStyle = b.clearedByP1 ? "#10b981" : b.isNextForP1 ? "#fde047" : "#f59e0b";
       ctx.fill();
+      ctx.strokeStyle = b.isNextForP1 ? "#ffffff" : "#0f172a";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
     });
   } else {
     hud.pickups.forEach((pk) => {
       const [px, py] = toMap(pk.x, pk.z);
+      const r = compact ? 3.8 : 5.2;
       ctx.beginPath();
-      ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+      ctx.arc(px, py, r + 2.2, 0, Math.PI * 2);
+      ctx.strokeStyle = pk.isAirdrop ? "rgba(254,240,138,0.85)" : "rgba(251,146,60,0.7)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
       ctx.fillStyle = pk.isAirdrop ? "#fb923c" : "#f97316";
       ctx.fill();
-      ctx.strokeStyle = pk.isAirdrop ? "#fef08a" : "#ffedd5";
+      ctx.strokeStyle = "#ffffff";
       ctx.lineWidth = 1;
       ctx.stroke();
     });
     hud.mortars.forEach((m) => {
       const [mx, my] = toMap(m.x, m.z);
       ctx.beginPath();
-      ctx.arc(mx, my, 4.2, 0, Math.PI * 2);
+      ctx.arc(mx, my, compact ? 4.2 : 5.8, 0, Math.PI * 2);
       ctx.strokeStyle = "#ef4444";
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1.5;
       ctx.stroke();
     });
   }
@@ -4342,10 +4610,11 @@ function drawMinimap(canvas, hud) {
     ctx.save();
     ctx.translate(ax, ay);
     ctx.rotate(Math.atan2(Math.sin(ac.heading), -Math.cos(ac.heading)));
+    const s = compact ? 1.15 : 1.35;
     ctx.beginPath();
-    ctx.moveTo(0, -3.5);
-    ctx.lineTo(2.6, 2.6);
-    ctx.lineTo(-2.6, 2.6);
+    ctx.moveTo(0, -4.5 * s);
+    ctx.lineTo(3.4 * s, 3.2 * s);
+    ctx.lineTo(-3.4 * s, 3.2 * s);
     ctx.closePath();
     ctx.fillStyle = ac.kind === "heli" ? "#fde047" : "#e2e8f0";
     ctx.fill();
@@ -4353,70 +4622,89 @@ function drawMinimap(canvas, hud) {
   });
   hud.players.forEach((pl) => {
     const [rx, ry] = toMap(pl.x, pl.z);
+    const s = compact ? 1.05 : 1.3;
     ctx.save();
     ctx.translate(rx, ry);
     ctx.rotate(Math.atan2(Math.sin(pl.heading), -Math.cos(pl.heading)));
     ctx.beginPath();
-    ctx.moveTo(0, -5);
-    ctx.lineTo(3.6, 4);
-    ctx.lineTo(-3.6, 4);
+    ctx.moveTo(0, -5 * s);
+    ctx.lineTo(0, -16 * s);
+    ctx.strokeStyle = "rgba(255,255,255,0.72)";
+    ctx.lineWidth = compact ? 1.4 : 1.8;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, -7.5 * s);
+    ctx.lineTo(5.2 * s, 5.5 * s);
+    ctx.lineTo(0, 2.8 * s);
+    ctx.lineTo(-5.2 * s, 5.5 * s);
     ctx.closePath();
     ctx.fillStyle = pl.color;
     ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
     ctx.restore();
   });
+  void PIER_ORIGIN;
 }
 function renderUi(hud) {
   if (hud.phase === "menu") {
-    const controlsHtml = config.playerCount === 1 ? `<div class="controls-help">
-             <div><strong class="sky">Aktywne sterowanie (Mjr Gracz 1):</strong> WASD lub Strza\u0142ki (ruch / ster) \xB7 Spacja lub Enter (dopalacz +30% / sprint)</div>
-             <div>Automatyczne wej\u015Bcie do \u0142odzi przy boksie \xB7 Przeciwnikiem kieruje Bot \xB7 Telefon: pad + BOOST +30% \xB7 Kamera: K\xF3\u0142ko / +/-</div>
-           </div>` : `<div class="controls-help">
+    if (!isSplitAllowed() && config.rival === "split") {
+      config.rival = "solo";
+      config.playerCount = 1;
+    }
+    const controlsHtml = config.rival === "split" ? `<div class="controls-box">
              <div><strong class="sky">Gracz 1 (lewy):</strong> WASD + Spacja (+30%) \xB7 <strong class="orange">Gracz 2 (prawy):</strong> Strza\u0142ki + Enter (+30%)</div>
              <div>Automatyczne wej\u015Bcie do \u0142odzi \xB7 Kamera: K\xF3\u0142ko myszy lub +/- \xB7 M (d\u017Awi\u0119k)</div>
+           </div>` : `<div class="controls-box">
+             <div><strong class="sky">Sterowanie (${config.rival === "solo" ? "Solo na czas" : "Mjr vs Bot"}):</strong> WASD / Strza\u0142ki lub pad \xB7 Spacja / Enter / BOOST (+30%)</div>
+             <div>Automatyczne wej\u015Bcie do motor\xF3wki przy boksie \xB7 Kamera: K\xF3\u0142ko / +/-</div>
            </div>`;
     overlay.innerHTML = `
       <div class="menu-backdrop">
         <div class="menu-panel">
           <div class="menu-head">
-            <div>
-              <div class="kicker">Poligon Drawski \xB7 Oleszno \xB7 Jezioro Bucierz Du\u017Cy</div>
-              <h1>GO Officer!</h1>
-            </div>
+            <div class="kicker">Poligon Drawski \xB7 Oleszno \xB7 Jezioro Bucierz Du\u017Cy</div>
+            <h1>GO Officer!</h1>
           </div>
 
-          <div class="section-label">Wybierz tryb misji</div>
-          <div class="grid-2">
-            <button class="choice-card ${config.mode === "regatta" ? "active-amber" : ""}" data-mode="regatta">
-              <div class="choice-title">Regaty wok\xF3\u0142 Bucierza</div>
-              <p>Sprint po kratowym pomo\u015Bcie w Olesznie, okr\u0105\u017Cenie 7 \u017C\xF3\u0142tych boi przez przew\u0119\u017Cenie i powr\xF3t do boksu.</p>
-            </button>
-            <button class="choice-card ${config.mode === "evacuation" ? "active-orange" : ""}" data-mode="evacuation">
-              <div class="choice-title">Ewakuacja Desantu</div>
-              <p>3-minutowa akcja bojowa. Podejmuj \u017Co\u0142nierzy z zatoczek i zrzut\xF3w spadochronowych (maks. 6 na pok\u0142adzie) i wyhamuj przy pomo\u015Bcie.</p>
-            </button>
-          </div>
+          <div class="menu-body">
+            <div class="section-label">Wybierz tryb misji</div>
+            <div class="grid-2">
+              <button class="choice-card ${config.mode === "regatta" ? "active-amber" : ""}" data-mode="regatta">
+                <div class="choice-title">Regaty wok\xF3\u0142 Bucierza</div>
+                <p>Okr\u0105\u017C 7 \u017C\xF3\u0142tych boi przez przew\u0119\u017Cenie i wr\xF3\u0107 do boksu na molo w Olesznie.</p>
+              </button>
+              <button class="choice-card ${config.mode === "evacuation" ? "active-orange" : ""}" data-mode="evacuation">
+                <div class="choice-title">Ewakuacja Desantu</div>
+                <p>3-minutowa akcja: podejmuj \u017Co\u0142nierzy z zatoczek oraz zrzut\xF3w i wyhamuj przy molo.</p>
+              </button>
+            </div>
 
-          <div class="grid-2 mt-16">
-            <div>
-              <div class="section-label">Liczba graczy</div>
-              <div class="grid-2">
-                <button class="seg-btn ${config.playerCount === 1 ? "active-sky" : ""}" data-players="1">1 Gracz vs Bot</button>
-                <button class="seg-btn ${config.playerCount === 2 ? "active-sky" : ""}" data-players="2">2 Graczy (1 ekran)</button>
+            <div class="grid-2 mt-12">
+              <div>
+                <div class="section-label">Tryb rywalizacji</div>
+                <div class="${isSplitAllowed() ? "grid-3" : "grid-2"}">
+                  <button class="seg-btn ${config.rival === "solo" ? "active-sky" : ""}" data-rival="solo">Solo \u2014 na czas</button>
+                  <button class="seg-btn ${config.rival === "bot" ? "active-sky" : ""}" data-rival="bot">1 Gracz vs Bot</button>
+                  <button class="seg-btn desktop-only ${config.rival === "split" ? "active-sky" : ""}" data-rival="split">2 Graczy</button>
+                </div>
+              </div>
+              <div>
+                <div class="section-label">O\u015Bwietlenie i pora dnia</div>
+                <div class="grid-3">
+                  <button class="seg-btn ${config.lighting === "golden" ? "active-amber" : ""}" data-light="golden">Z\u0142ota</button>
+                  <button class="seg-btn ${config.lighting === "mist" ? "active-slate" : ""}" data-light="mist">Mg\u0142a</button>
+                  <button class="seg-btn ${config.lighting === "dusk" ? "active-indigo" : ""}" data-light="dusk">Zmierzch</button>
+                </div>
               </div>
             </div>
-            <div>
-              <div class="section-label">O\u015Bwietlenie i pora dnia</div>
-              <div class="grid-3">
-                <button class="seg-btn ${config.lighting === "golden" ? "active-amber" : ""}" data-light="golden">Z\u0142ota Godzina</button>
-                <button class="seg-btn ${config.lighting === "mist" ? "active-slate" : ""}" data-light="mist">Poranna Mg\u0142a</button>
-                <button class="seg-btn ${config.lighting === "dusk" ? "active-indigo" : ""}" data-light="dusk">Zmierzch</button>
-              </div>
-            </div>
+
+            ${controlsHtml}
           </div>
 
           <div class="menu-foot">
-            ${controlsHtml}
+            <div class="menu-foot-note">${config.rival === "solo" ? "Solo \u2014 Wy\u015Bcig z czasem na Jeziorze Bucierz Du\u017Cy" : config.rival === "bot" ? "Pojedynek z Botem (Komandor)" : "Tryb 2 Graczy na jednym ekranie"}</div>
             <button class="cta-btn" id="btn-start">Rozpocznij gr\u0119</button>
           </div>
         </div>
@@ -4428,9 +4716,11 @@ function renderUi(hud) {
         renderUi(hud);
       });
     });
-    overlay.querySelectorAll("[data-players]").forEach((el) => {
+    overlay.querySelectorAll("[data-rival]").forEach((el) => {
       el.addEventListener("click", () => {
-        config.playerCount = Number(el.getAttribute("data-players"));
+        const nextRival = el.getAttribute("data-rival");
+        config.rival = nextRival;
+        config.playerCount = nextRival === "split" ? 2 : 1;
         renderUi(hud);
       });
     });
@@ -4452,9 +4742,22 @@ function renderUi(hud) {
   const clockStr = hud.mode === "regatta" ? fmtTime(hud.elapsedTime) : fmtCountdown(hud.remainingTime);
   let centerBanner = "";
   if (isIntro) {
-    centerBanner = `<div class="intro-banner"><div class="kicker">Mjr [Gracz 1] \xB7 Pomost w Olesznie</div><div class="title">Zrzut desantu na Jezioro Bucierz Du\u017Cy</div><div class="sub">Po sygnale biegnij po k\u0142adce \u2014 wej\u015Bcie do motor\xF3wki nast\u0105pi automatycznie</div></div>`;
+    const cap = hud.introTimer < 2 ? {
+      k: "Jezioro Bucierz Du\u017Cy \xB7 Poligon Drawski",
+      t: "Przelot \u015Bmig\u0142owc\xF3w nad przew\u0119\u017Ceniem w stron\u0119 Oleszna",
+      s: "Operacja wsparcia desantu rozpoczyna si\u0119 na Twoich oczach"
+    } : hud.introTimer < 4 ? {
+      k: "Mjr [Gracz 1] \xB7 Pomost w Olesznie",
+      t: "Zrzut spadochroniarzy na tafl\u0119 jeziora",
+      s: "Major obserwuje l\u0105dowanie desantu w zatoczkach"
+    } : {
+      k: "Sygna\u0142 startowy",
+      t: "GO OFFICER! Ruszaj po deskach do motor\xF3wki!",
+      s: "Wej\u015Bcie do \u0142odzi przy boksie nast\u0105pi automatycznie"
+    };
+    centerBanner = `<div class="intro-banner"><div class="kicker">${cap.k}</div><div class="title">${cap.t}</div><div class="sub">${cap.s}</div></div>`;
   } else if (hud.goBannerTimer > 0) {
-    centerBanner = `<div class="go-banner">GO Officer!</div>`;
+    centerBanner = `<div class="go-banner">GO OFFICER!</div>`;
   } else if (hud.phase === "countdown") {
     centerBanner = `<div class="countdown-big">${hud.countdownValue > 0 ? hud.countdownValue : "START!"}</div>`;
   }
@@ -4466,8 +4769,8 @@ function renderUi(hud) {
     summaryHtml = `
       <div class="menu-backdrop">
         <div class="summary-panel">
-          <div class="kicker">${hud.mode === "regatta" ? "Regaty wok\xF3\u0142 Bucierza" : "Ewakuacja Desantu"}</div>
-          <h2>${hud.winnerId === 0 ? "Remis na Jeziorze Bucierz" : `Zwyci\u0119zca: ${hud.winnerName}`}</h2>
+          <div class="kicker">${hud.mode === "regatta" ? "Regaty wok\xF3\u0142 Bucierza" : "Ewakuacja Desantu"}${hud.rival === "solo" ? " \xB7 Solo na czas" : ""}</div>
+          <h2>${hud.rival === "solo" ? "Misja zako\u0144czona" : hud.winnerId === 0 ? "Remis na Jeziorze Bucierz" : `Zwyci\u0119zca: ${hud.winnerName}`}</h2>
           <p class="muted">${hud.finishReason}</p>
           <div class="sum-list">${rows}</div>
           <div class="sum-actions">
@@ -4478,10 +4781,10 @@ function renderUi(hud) {
       </div>
     `;
   }
-  const mmSize = isMobile ? 104 : 160;
+  const mmSize = isMobile ? 144 : isSplit ? 190 : 228;
   const minimapHtml = `
     <div class="minimap-box">
-      ${isMobile ? "" : '<div class="minimap-head"><span>Jezioro Bucierz Du\u017Cy</span><span>Oleszno</span></div>'}
+      <div class="minimap-head"><span>Bucierz Du\u017Cy</span><span class="amber">Oleszno</span></div>
       <canvas id="minimap-canvas" width="${mmSize}" height="${mmSize}"></canvas>
     </div>
   `;
@@ -4504,7 +4807,7 @@ function renderUi(hud) {
             <button class="icon-btn" id="btn-mute">${hud.muted ? "OFF" : "ON"}</button>
             <button class="icon-btn" id="btn-exit">Menu</button>
           </div>
-          ${!isIntro && isMobile ? minimapHtml : ""}
+          ${!isIntro ? minimapHtml : ""}
         </div>
       </div>
 
@@ -4512,17 +4815,14 @@ function renderUi(hud) {
 
       ${!isIntro && !isMobile ? `<div class="hud-bottom">
               ${p1 ? renderPlayerCard(p1, hud.mode, false) : ""}
-              <div class="hud-right">
-                ${minimapHtml}
-                ${isSplit && p2 ? renderPlayerCard(p2, hud.mode, true) : ""}
-              </div>
+              ${isSplit && p2 ? renderPlayerCard(p2, hud.mode, true) : ""}
             </div>` : isIntro ? "" : "<div></div>"}
     </div>
     ${isIntro ? '<button type="button" class="skip-btn" id="btn-skip">Pomi\u0144 [Spacja/Tap]</button>' : ""}
     ${summaryHtml}
   `;
   const mm = overlay.querySelector("#minimap-canvas");
-  if (mm) drawMinimap(mm, hud);
+  if (mm) drawMinimap(mm, hud, isMobile);
   overlay.querySelector("#btn-mute")?.addEventListener("click", () => engine.toggleMute());
   overlay.querySelector("#btn-exit")?.addEventListener("click", () => engine.returnToMenu());
   overlay.querySelector("#btn-skip")?.addEventListener("click", () => engine.skipIntro());
